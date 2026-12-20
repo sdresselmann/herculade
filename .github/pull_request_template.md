@@ -1,5 +1,9 @@
 Closes #
 
+## Summary
+
+<!-- The smallest view that shows the change: a diff sketch, file tree, call tree, or Mermaid diagram, with one or two sentences. -->
+
 ## Before review
 
 - [ ] The title follows the commit format `type(scope): description (#<issue>)`, because it becomes the merge commit message.
@@ -18,3 +22,11 @@ Closes #
 ## Evidence
 
 <!-- For each acceptance criterion: command output, test name, or screenshot. -->
+
+## Merge Danger
+
+<!-- Door: two-way if a revert of the merge commit undoes everything; one-way if not (deleted data, a migration, a published release). Blast radius: what breaks for whom if this is wrong. -->
+
+**Door:** 
+
+**Blast radius:** 
