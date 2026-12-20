@@ -1,0 +1,171 @@
+# Contributing
+
+## Toolchain setup
+
+Herculade is a Flutter app for Android and the web. The developer machine runs Windows with WSL2 and has two Flutter SDKs, both git checkouts of tag `3.50.1` (Dart 3.14):
+
+- **Windows SDK** in `C:\dev\flutter`: the main toolchain for IntelliJ, the Android emulator, and Chrome.
+- **WSL SDK** in `$HOME/flutter`: the toolchain for the coding agent (Claude Code), which runs in a WSL sandbox that cannot run Windows binaries. The coding agent uses it for tests, `flutter analyze`, and `dart format`.
+
+An SDK upgrade moves both SDKs to the same tag. Both SDKs rewrite `.dart_tool/package_config.json`, so run `flutter pub get` after you switch from one side to the other. The sandbox configuration of the coding agent is documented separately (#10).
+
+Run the Windows steps in PowerShell and the WSL steps in bash, in this order.
+
+### Windows
+
+1. Check that JDK 21 (in `C:\Program Files\Java\jdk-21`), Chrome, and git are installed.
+
+2. Install the Flutter SDK and add `C:\dev\flutter\bin` to the user PATH. Open a new terminal afterwards.
+
+   ```powershell
+   git clone https://github.com/flutter/flutter.git C:\dev\flutter
+   git -C C:\dev\flutter checkout 3.50.1
+   [Environment]::SetEnvironmentVariable('Path', [Environment]::GetEnvironmentVariable('Path', 'User') + ';C:\dev\flutter\bin', 'User')
+   ```
+
+3. Point Flutter at JDK 21. Without Android Studio, Flutter finds no JDK by itself.
+
+   ```powershell
+   flutter config --jdk-dir "C:\Program Files\Java\jdk-21"
+   ```
+
+4. Check the Android SDK in `%LOCALAPPDATA%\Android\Sdk`. It needs platform-tools, emulator, build-tools 34 and 35, and platforms 34 and 35. Step 6 installs any that are missing.
+
+5. Install the Android command-line tools. Without them, `flutter doctor` reports an error.
+
+   1. Download "Command line tools only" for Windows from https://developer.android.com/studio. The download sits below the Android Studio `.exe`.
+   2. Compare the SHA-1 of the zip with the checksum on that page.
+   3. Extract the zip. It contains a top-level `cmdline-tools\` folder; move that folder to `%LOCALAPPDATA%\Android\Sdk\cmdline-tools\latest`.
+   4. Check that `cmdline-tools\latest\bin\` contains `android.exe`, `sdkmanager.bat`, and `avdmanager.bat`.
+
+   ```powershell
+   Get-FileHash -Algorithm SHA1 <path-to-zip>
+   ```
+
+6. Install the SDK packages for API 36: the platform, the NDK, and an emulator system image. NDK 28.2.13676358 is the default NDK of Flutter 3.50.1. The new Android CLI writes package names with `/`.
+
+   ```powershell
+   & "$env:LOCALAPPDATA\Android\Sdk\cmdline-tools\latest\bin\android.exe" sdk install platforms/android-36 ndk/28.2.13676358 system-images/android-36/google_apis/x86_64
+   ```
+
+   On a machine without the packages of step 4, install them as well and accept the licenses:
+
+   ```powershell
+   & "$env:LOCALAPPDATA\Android\Sdk\cmdline-tools\latest\bin\android.exe" sdk install platform-tools emulator build-tools/34.0.0 build-tools/35.0.0 platforms/android-34 platforms/android-35
+   flutter doctor --android-licenses
+   ```
+
+   > **Warning:** Do not use `sdkmanager`. In cmdline-tools 24.0.0, `sdkmanager` is a deprecated wrapper around `android.exe`. The wrapper splits its arguments at `;`, installs nothing, and still exits with code 0.
+
+7. Create the emulator `api36`. `avdmanager` still takes the old package names with `;`. `JAVA_HOME` must point to JDK 21 if `java` is not on the PATH, `--%` stops PowerShell from changing the arguments, and `'no'` answers the prompt for a custom hardware profile.
+
+   ```powershell
+   $env:JAVA_HOME = 'C:\Program Files\Java\jdk-21'
+   'no' | & "$env:LOCALAPPDATA\Android\Sdk\cmdline-tools\latest\bin\avdmanager.bat" --% create avd -n api36 -k "system-images;android-36;google_apis;x86_64" -d pixel_7
+   ```
+
+8. Verify the setup. `flutter doctor` shows no errors for the Android toolchain and Chrome. The warning `[!] Flutter … channel [user-branch]` is expected, because the SDK sits on a tag and not on a channel. After the emulator starts, `flutter devices` lists `emulator-5554 • Android 16 (API 36)`.
+
+   ```powershell
+   flutter doctor
+   flutter emulators --launch api36
+   flutter devices
+   ```
+
+### WSL (Ubuntu 22.04)
+
+9. Install JDK 21 if it is missing. The Firebase emulators need it.
+
+   ```bash
+   sudo apt install openjdk-21-jdk-headless
+   ```
+
+10. Install the Flutter SDK and put it first on the PATH, so that `flutter` resolves to the Linux SDK and not to the Windows `flutter.bat`. `flutter --version` shows Flutter 3.50.1 and Dart 3.14.0.
+
+    ```bash
+    git clone https://github.com/flutter/flutter.git ~/flutter && git -C ~/flutter checkout 3.50.1
+    echo 'export PATH="$HOME/flutter/bin:$PATH"' >> ~/.bashrc
+    source ~/.bashrc
+    flutter --version
+    ```
+
+11. Install Node 24 with nvm.
+
+    ```bash
+    curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
+    source ~/.bashrc
+    nvm install 24
+    ```
+
+12. Install the Firebase CLI and the FlutterFire CLI. Both commands print a version; at the time of writing, `firebase` prints 15.40.0 and `flutterfire` prints 1.5.0. npm skips the install scripts of `protobufjs` and `re2`; leave them skipped for now (#4).
+
+    ```bash
+    npm install -g firebase-tools
+    dart pub global activate flutterfire_cli
+    echo 'export PATH="$PATH":"$HOME/.pub-cache/bin"' >> ~/.bashrc
+    source ~/.bashrc
+    firebase --version
+    flutterfire --version
+    ```
+
+## Branches
+
+A branch is named `<type>/<issue>-<short_description>`, for example `feat/12-day-table`. The type is a commit type (see [Commits](#commits)).
+
+A branch starts from `main` and holds one topic. A branch stacks on another branch only if it has a real dependency on that branch.
+
+## Commits
+
+Every commit on a branch and every pull request title has the format `type(scope): description (#<issue>)`, for example `feat(day-table): add a set row (#12)`.
+
+Why: every branch commit lands on `main`, and the pull request title becomes the merge commit message.
+
+- **type**: a [Conventional Commits](https://www.conventionalcommits.org) type, for example `feat`, `fix`, `docs`, `test`, `refactor`, or `chore`.
+- **scope**: the area of the app or repo that the commit changes. There are no topic labels, because the scope names the area.
+- **description**: what the commit does, in the imperative.
+
+## Merging
+
+Pull requests are merged with a merge commit only.
+
+If a branch is behind `main`, rebase it onto `main`; never merge `main` into the branch. On GitHub, use "Update with rebase". Locally, run:
+
+```bash
+git rebase main
+git push --force-with-lease
+```
+
+Enable rerere once per clone. Rerere reuses a recorded conflict resolution when a rebase replays the same conflict.
+
+```bash
+git config rerere.enabled true
+```
+
+Tip: use `--first-parent` with `git log`, `git bisect`, and `git blame`. With it, git follows only the merge commits on `main`, one per pull request.
+
+## Definition of done
+
+An issue is done when:
+
+1. All acceptance criteria are checked, with evidence in the pull request.
+2. New logic has tests, and `flutter test` passes.
+3. `flutter analyze` reports nothing, and `dart format` changes nothing.
+4. New UI text lives in the ARB file ([ADR 0007](docs/adr/0007-german-ui-with-gen-l10n.md)).
+5. Docs are updated where needed (glossary, ADR, `CONTRIBUTING.md`).
+6. The issue closes only through `Closes #<issue>` in the pull request, so only once the code is on `main`.
+
+Until #8, no CI enforces points 2 and 3. Run the checks yourself before you open the pull request.
+
+## Labels
+
+- **State**: `ready-for-agent` and `ready-for-human` say who takes part. An issue can carry both. `wontfix` marks an issue that will not be done.
+- **Category**: each issue and pull request carries exactly one category label, `enhancement` or `bug`. The category labels feed the release notes (#14).
+- **Dependabot**: Dependabot pull requests are exempt from the category rule and carry the labels Dependabot creates.
+
+There are no topic labels, because the commit scope names the area.
+
+Blockers are native GitHub issue dependencies ("Blocked by" in the issue sidebar), not a section in the issue body. Milestones group issues into a rough schedule.
+
+## Docs
+
+If an agent needs a document, the document goes into `docs/` in the repository. Otherwise, it goes into the [wiki](https://github.com/sdresselmann/herculade/wiki).
