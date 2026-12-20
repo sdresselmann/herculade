@@ -1,0 +1,45 @@
+import 'package:material_ui/material_ui.dart';
+
+import 'l10n/app_localizations.dart';
+
+void main() {
+  runApp(const HerculadeApp());
+}
+
+class HerculadeApp extends StatelessWidget {
+  const HerculadeApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
+      // Not AppLocalizations.localizationsDelegates: gen-l10n of Flutter 3.50.1 lists the
+      // flutter_localizations delegates, which do not provide material_ui's localizations.
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ],
+      supportedLocales: AppLocalizations.supportedLocales,
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
+      ),
+      home: const StartScreen(),
+    );
+  }
+}
+
+class StartScreen extends StatelessWidget {
+  const StartScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Center(
+        child: Text(
+          AppLocalizations.of(context).appTitle,
+          style: Theme.of(context).textTheme.headlineMedium,
+        ),
+      ),
+    );
+  }
+}
