@@ -1,0 +1,7 @@
+{
+  "@@locale": "de",
+  "appTitle": "Herculade",
+  "@appTitle": {
+    "description": "Name of the app, shown as the window title and on the start screen."
+  }
+}
