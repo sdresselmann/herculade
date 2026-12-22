@@ -97,7 +97,7 @@ Run the Windows steps in PowerShell and the WSL steps in bash, in this order.
     nvm install 24
     ```
 
-12. Install the Firebase CLI and the FlutterFire CLI. Both commands print a version; at the time of writing, `firebase` prints 15.40.0 and `flutterfire` prints 1.5.0. npm skips the install scripts of `protobufjs` and `re2`; leave them skipped for now (#4).
+12. Install the Firebase CLI and the FlutterFire CLI. Both commands print a version; at the time of writing, `firebase` prints 15.40.0 and `flutterfire` prints 1.5.0. npm skips the install scripts of `protobufjs` and `re2`. The Firebase emulators do not need these scripts.
 
     ```bash
     npm install -g firebase-tools
@@ -107,6 +107,26 @@ Run the Windows steps in PowerShell and the WSL steps in bash, in this order.
     firebase --version
     flutterfire --version
     ```
+
+## Running the app locally
+
+A local run connects the app to the Firebase Auth and Firestore emulators. The emulators run under the demo project `demo-herculade` (alias `default` in `.firebaserc`) and keep test accounts and test data in `.emulator-data/`, which git ignores.
+
+1. Start the Firebase emulators in WSL from the repository root.
+
+   ```bash
+   firebase emulators:start --import=.emulator-data --export-on-exit
+   ```
+
+2. To run the app on Android, start the Android emulator `api36` (step 7) from a Windows terminal. For Chrome, skip this step.
+
+   ```powershell
+   flutter emulators --launch api36
+   ```
+
+3. Start the app. In IntelliJ, pick the device in the toolbar, Chrome or the Android emulator, and run the shared run configuration `App (local)` from `.run/`. Outside IntelliJ, pass `--dart-define-from-file=config/local.json` to `flutter run`.
+
+4. Stop the Firebase emulators with Ctrl+C, so that they export the data to `.emulator-data/`.
 
 ## Branches
 
