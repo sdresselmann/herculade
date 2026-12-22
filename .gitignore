@@ -49,3 +49,6 @@ app.*.map.json
 
 # Claude Code local settings (tokens)
 .claude/settings.local.json
+
+# Firebase emulator data, kept between restarts (firebase emulators:start --export-on-exit)
+.emulator-data/
