@@ -115,7 +115,7 @@ A local run connects the app to the Firebase Auth and Firestore emulators. The e
 1. Start the Firebase emulators in WSL from the repository root.
 
    ```bash
-   firebase emulators:start --import=.emulator-data --export-on-exit
+   firebase emulators:start --project demo-herculade --import=.emulator-data --export-on-exit
    ```
 
 2. To run the app on Android, start the Android emulator `api36` (step 7) from a Windows terminal. For Chrome, skip this step.
