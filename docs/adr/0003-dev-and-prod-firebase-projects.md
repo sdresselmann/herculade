@@ -8,14 +8,12 @@ A merge to `main` deploys to the prod project, which serves the live URL. The An
 
 The dev project holds only test accounts and test data, and nothing backs it up. The backup of #24 covers only the prod project. Both projects stay on the Spark plan.
 
-Every build and every local run picks its backend at build time with `--dart-define-from-file=config/<env>.json`, on Android and on the web. The key `ENV` in that file holds `local`, `dev`, or `prod`. A local run uses `config/local.json`.
+Every build and every local run picks its backend at build time with `--dart-define-from-file=config/<env>.json`, on Android and on the web. The build uses no flavors. `flutter build web` has no `--flavor` option, and Flutter does not support flavors on the web (flutter/flutter#152900, closed as not planned). The key `ENV` in the config file holds `local`, `dev`, or `prod`. A local run uses `config/local.json`.
 
 - `local` connects to the Auth and Firestore emulators under the demo project ID `demo-herculade`.
 - `dev` and `prod` connect to the matching Firebase project.
 
 If `ENV` is empty or unknown, the app stops with an error that names the missing argument.
-
-The build uses no flavors. `flutter build web` has no `--flavor` option, and Flutter does not support flavors on the web (flutter/flutter#152900, closed as not planned).
 
 ## Consequences
 
