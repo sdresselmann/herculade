@@ -130,6 +130,26 @@ A local run connects the app to the Firebase Auth and Firestore emulators. The e
 
 4. Stop the Firebase emulators: press Ctrl+C once and wait for `Export complete`. The emulators export the data to `.emulator-data/`. A second Ctrl+C aborts the export: the data of this session is lost, and port 8080 can stay in use.
 
+## Regenerating the Firebase options
+
+The FlutterFire CLI generates `lib/firebase_options_dev.dart` and `lib/firebase_options_prod.dart`. Regenerate them when an app in a Firebase project changes. Start with a clean working tree, because step 2 discards uncommitted changes in `android/` and `firebase.json`.
+
+1. Log in with `firebase login`, then generate both files in WSL from the repository root.
+
+   ```bash
+   flutterfire configure -p herculade-dev --platforms=android,web -a io.github.sdresselmann.herculade -o lib/firebase_options_dev.dart --android-out=android/app/dev-tmp/google-services.json -y
+   flutterfire configure -p herculade-prod --platforms=android,web -a io.github.sdresselmann.herculade -o lib/firebase_options_prod.dart --android-out=android/app/prod-tmp/google-services.json -y
+   ```
+
+2. Undo the other changes of the FlutterFire CLI. The app reads its options from the Dart files, so it needs neither `google-services.json` nor the Google services Gradle plugin.
+
+   ```bash
+   git restore android firebase.json
+   rm -r android/app/dev-tmp android/app/prod-tmp
+   ```
+
+3. Add `// gitleaks:allow` to the end of each `apiKey` line in both files. These keys identify the Firebase project and are not secrets.
+
 ## Branches
 
 A branch is named `<type>/<issue>-<short_description>`, for example `feat/12-day-table`. The type is a commit type (see [Commits](#commits)).
