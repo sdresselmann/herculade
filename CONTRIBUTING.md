@@ -13,7 +13,9 @@ Run the Windows steps in PowerShell and the WSL steps in bash, in this order.
 
 ### Windows
 
-1. Check that JDK 21 (in `C:\Program Files\Java\jdk-21`), Chrome, and git are installed.
+1. Check that Oracle JDK 25 (in `C:\Program Files\Java\jdk-25`), Chrome, and git are installed.
+
+   The JDK installer suggests a folder with the full version, for example `jdk-25.0.5.1`. On the "Destination Folder" page, change the folder to `jdk-25`. Otherwise, the path changes with an update.
 
 2. Install the Flutter SDK and add `C:\dev\flutter\bin` to the user PATH. Open a new terminal afterwards.
 
@@ -23,10 +25,10 @@ Run the Windows steps in PowerShell and the WSL steps in bash, in this order.
    [Environment]::SetEnvironmentVariable('Path', [Environment]::GetEnvironmentVariable('Path', 'User') + ';C:\dev\flutter\bin', 'User')
    ```
 
-3. Point Flutter at JDK 21. Without Android Studio, Flutter finds no JDK by itself.
+3. Point Flutter at JDK 25. Without Android Studio, Flutter finds no JDK by itself.
 
    ```powershell
-   flutter config --jdk-dir "C:\Program Files\Java\jdk-21"
+   flutter config --jdk-dir "C:\Program Files\Java\jdk-25"
    ```
 
 4. Check the Android SDK in `%LOCALAPPDATA%\Android\Sdk`. It needs platform-tools, emulator, build-tools 34 and 35, and platforms 34 and 35. Step 6 installs any that are missing.
@@ -57,10 +59,10 @@ Run the Windows steps in PowerShell and the WSL steps in bash, in this order.
 
    > **Warning:** Do not use `sdkmanager`. In cmdline-tools 24.0.0, `sdkmanager` is a deprecated wrapper around `android.exe`. The wrapper splits its arguments at `;`, installs nothing, and still exits with code 0.
 
-7. Create the emulator `api36`. `avdmanager` still takes the old package names with `;`. `JAVA_HOME` must point to JDK 21 if `java` is not on the PATH, `--%` stops PowerShell from changing the arguments, and `'no'` answers the prompt for a custom hardware profile.
+7. Create the emulator `api36`. `avdmanager` still takes the old package names with `;`. `JAVA_HOME` must point to JDK 25 if `java` is not on the PATH, `--%` stops PowerShell from changing the arguments, and `'no'` answers the prompt for a custom hardware profile.
 
    ```powershell
-   $env:JAVA_HOME = 'C:\Program Files\Java\jdk-21'
+   $env:JAVA_HOME = 'C:\Program Files\Java\jdk-25'
    'no' | & "$env:LOCALAPPDATA\Android\Sdk\cmdline-tools\latest\bin\avdmanager.bat" --% create avd -n api36 -k "system-images;android-36;google_apis;x86_64" -d pixel_7
    ```
 
@@ -74,10 +76,10 @@ Run the Windows steps in PowerShell and the WSL steps in bash, in this order.
 
 ### WSL (Ubuntu 22.04)
 
-9. Install JDK 21 if it is missing. The Firebase emulators need it.
+9. Install JDK 25 if it is missing. Firebase CLI 16 refuses Java older than 25.
 
    ```bash
-   sudo apt install openjdk-21-jdk-headless
+   sudo apt install openjdk-25-jdk-headless
    ```
 
 10. Install the Flutter SDK and put it first on the PATH, so that `flutter` resolves to the Linux SDK and not to the Windows `flutter.bat`. `flutter --version` shows Flutter 3.50.1 and Dart 3.14.0.
@@ -97,12 +99,10 @@ Run the Windows steps in PowerShell and the WSL steps in bash, in this order.
     nvm install 24
     ```
 
-12. Install the Firebase CLI and the FlutterFire CLI. Both commands print a version; at the time of writing, `firebase` prints 15.40.0 and `flutterfire` prints 1.5.0. npm skips the install scripts of `protobufjs` and `re2`. The Firebase emulators do not need these scripts.
-
-    Stay on version 15 of the Firebase CLI: version 16 needs JDK 25, and step 9 installs JDK 21.
+12. Install the Firebase CLI and the FlutterFire CLI. Both commands print a version; at the time of writing, `firebase` prints 16.0.1 and `flutterfire` prints 1.5.0. npm skips the install scripts of `protobufjs` and `re2`. The Firebase emulators do not need these scripts.
 
     ```bash
-    npm install -g firebase-tools@15
+    npm install -g firebase-tools@16
     dart pub global activate flutterfire_cli
     echo 'export PATH="$PATH":"$HOME/.pub-cache/bin"' >> ~/.bashrc
     source ~/.bashrc
