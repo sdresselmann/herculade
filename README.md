@@ -6,4 +6,4 @@ Herculade is a personal strength-training log: plan and record workouts on calen
 - [GLOSSARY.md](GLOSSARY.md): the domain terms.
 - [docs/](docs/): architecture decision records (ADRs) and design documents.
 
-To run the app locally, follow [Running the app locally](CONTRIBUTING.md#running-the-app-locally). Start the Android emulator from a Windows terminal with `flutter emulators --launch api36`.
+To run the app locally, follow [Running the app locally](CONTRIBUTING.md#running-the-app-locally).
