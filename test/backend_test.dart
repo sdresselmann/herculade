@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:herculade/backend.dart';
@@ -59,4 +62,12 @@ void main() {
       );
     });
   }
+
+  test('the emulator ports match firebase.json', () {
+    final config = jsonDecode(File('firebase.json').readAsStringSync()) as Map;
+    final emulators = config['emulators'] as Map;
+
+    expect((emulators['auth'] as Map)['port'], authEmulatorPort);
+    expect((emulators['firestore'] as Map)['port'], firestoreEmulatorPort);
+  });
 }
