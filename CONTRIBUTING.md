@@ -99,8 +99,10 @@ Run the Windows steps in PowerShell and the WSL steps in bash, in this order.
 
 12. Install the Firebase CLI and the FlutterFire CLI. Both commands print a version; at the time of writing, `firebase` prints 15.40.0 and `flutterfire` prints 1.5.0. npm skips the install scripts of `protobufjs` and `re2`. The Firebase emulators do not need these scripts.
 
+    Stay on version 15 of the Firebase CLI: version 16 needs JDK 25, and step 9 installs JDK 21.
+
     ```bash
-    npm install -g firebase-tools
+    npm install -g firebase-tools@15
     dart pub global activate flutterfire_cli
     echo 'export PATH="$PATH":"$HOME/.pub-cache/bin"' >> ~/.bashrc
     source ~/.bashrc
