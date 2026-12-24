@@ -126,7 +126,7 @@ A local run connects the app to the Firebase Auth and Firestore emulators. The e
 
 3. Start the app. In IntelliJ, pick the device in the toolbar, Chrome or the Android emulator, and run the shared run configuration `App (local)` from `.run/`. Outside IntelliJ, pass `--dart-define-from-file=config/local.json` to `flutter run`.
 
-4. Stop the Firebase emulators with Ctrl+C, so that they export the data to `.emulator-data/`.
+4. Stop the Firebase emulators: press Ctrl+C once and wait for `Export complete`. The emulators export the data to `.emulator-data/`. A second Ctrl+C aborts the export: the data of this session is lost, and port 8080 can stay in use.
 
 ## Branches
 
