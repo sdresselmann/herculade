@@ -97,16 +97,58 @@ Run the Windows steps in PowerShell and the WSL steps in bash, in this order.
     nvm install 24
     ```
 
-12. Install the Firebase CLI and the FlutterFire CLI. Both commands print a version; at the time of writing, `firebase` prints 15.40.0 and `flutterfire` prints 1.5.0. npm skips the install scripts of `protobufjs` and `re2`; leave them skipped for now (#4).
+12. Install the Firebase CLI and the FlutterFire CLI. Both commands print a version; at the time of writing, `firebase` prints 15.40.0 and `flutterfire` prints 1.5.0. npm skips the install scripts of `protobufjs` and `re2`. The Firebase emulators do not need these scripts.
+
+    Stay on version 15 of the Firebase CLI: version 16 needs JDK 25, and step 9 installs JDK 21.
 
     ```bash
-    npm install -g firebase-tools
+    npm install -g firebase-tools@15
     dart pub global activate flutterfire_cli
     echo 'export PATH="$PATH":"$HOME/.pub-cache/bin"' >> ~/.bashrc
     source ~/.bashrc
     firebase --version
     flutterfire --version
     ```
+
+## Running the app locally
+
+A local run connects the app to the Firebase Auth and Firestore emulators. The emulators run under the demo project `demo-herculade` (alias `default` in `.firebaserc`) and keep test accounts and test data in `.emulator-data/`, which git ignores.
+
+1. Start the Firebase emulators in WSL from the repository root.
+
+   ```bash
+   firebase emulators:start --project demo-herculade --import=.emulator-data --export-on-exit
+   ```
+
+2. To run the app on Android, start the Android emulator `api36` (step 7) from a Windows terminal. For Chrome, skip this step.
+
+   ```powershell
+   flutter emulators --launch api36
+   ```
+
+3. Start the app. In IntelliJ, pick the device in the toolbar, Chrome or the Android emulator, and run the shared run configuration `App (local)` from `.run/`. Outside IntelliJ, pass `--dart-define-from-file=config/local.json` to `flutter run`.
+
+4. Stop the Firebase emulators: press Ctrl+C once and wait for `Export complete`. The emulators export the data to `.emulator-data/`. A second Ctrl+C aborts the export: the data of this session is lost, and port 8080 can stay in use.
+
+## Regenerating the Firebase options
+
+The FlutterFire CLI generates `lib/firebase_options_dev.dart` and `lib/firebase_options_prod.dart`. Regenerate them when an app in a Firebase project changes. Start with a clean working tree, because step 2 discards uncommitted changes in `android/` and `firebase.json`.
+
+1. Log in with `firebase login`, then generate both files in WSL from the repository root.
+
+   ```bash
+   flutterfire configure -p herculade-dev --platforms=android,web -a io.github.sdresselmann.herculade -o lib/firebase_options_dev.dart --android-out=android/app/dev-tmp/google-services.json -y
+   flutterfire configure -p herculade-prod --platforms=android,web -a io.github.sdresselmann.herculade -o lib/firebase_options_prod.dart --android-out=android/app/prod-tmp/google-services.json -y
+   ```
+
+2. Undo the other changes of the FlutterFire CLI. The app reads its options from the Dart files, so it needs neither `google-services.json` nor the Google services Gradle plugin.
+
+   ```bash
+   git restore android firebase.json
+   rm -r android/app/dev-tmp android/app/prod-tmp
+   ```
+
+3. Add `// gitleaks:allow` to the end of each `apiKey` line in both files. These keys identify the Firebase project and are not secrets.
 
 ## Branches
 
