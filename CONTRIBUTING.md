@@ -200,7 +200,7 @@ Until #8, no CI enforces points 2 and 3. Run the checks yourself before you open
 
 ## Labels
 
-- **State**: `ready-for-agent` and `ready-for-human` say who takes part. An issue can carry both. `wontfix` marks an issue that will not be done.
+- **State**: `needs-refinement` marks an issue that must be refined before work starts. The refinement replaces `needs-refinement` with `ready-for-agent`, `ready-for-human`, or both; until then, the issue carries neither. `ready-for-agent` and `ready-for-human` say who takes part. `wontfix` marks an issue that will not be done.
 - **Category**: each issue and pull request carries exactly one category label, `enhancement` or `bug`. The category labels feed the release notes (#14).
 - **Dependabot**: Dependabot pull requests are exempt from the category rule and carry the labels Dependabot creates.
 
