@@ -16,11 +16,11 @@ FirebaseOptions _options(String projectId) => FirebaseOptions(
   projectId: projectId,
 );
 
-final _greeting = StreamProvider<String>(
+final _greetingProvider = StreamProvider<String>(
   (ref) =>
       _greetingDocument(ref.watch(firestoreProvider))
           .snapshots()
-          .map((snapshot) => snapshot.data()?['text'] as String? ?? ''),
+          .map((snapshot) => snapshot.data()!['text'] as String),
 );
 
 DocumentReference<Map<String, dynamic>> _greetingDocument(
@@ -31,8 +31,10 @@ class _GreetingText extends ConsumerWidget {
   const _GreetingText();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) =>
-      Text(ref.watch(_greeting).value ?? '', textDirection: TextDirection.ltr);
+  Widget build(BuildContext context, WidgetRef ref) => Text(
+    ref.watch(_greetingProvider).value ?? '',
+    textDirection: TextDirection.ltr,
+  );
 }
 
 void main() {
