@@ -130,6 +130,21 @@ A local run connects the app to the Firebase Auth and Firestore emulators. The e
 
 4. Stop the Firebase emulators: press Ctrl+C once and wait for `Export complete`. The emulators export the data to `.emulator-data/`. A second Ctrl+C aborts the export: the data of this session is lost, and port 8080 can stay in use.
 
+## Running the tests
+
+The tests need no Firebase connection and no emulators. Widget tests override `firestoreProvider` (`lib/backend.dart`) in a `ProviderScope` and replace Firestore with the in-memory `fake_cloud_firestore`. `test/backend_test.dart` shows how.
+
+Run all tests, or pass a path to run one part:
+
+```bash
+flutter test
+flutter test test/backend_test.dart
+```
+
+`test/` mirrors `lib/`: the tests of `lib/backend.dart` are in `test/backend_test.dart`. Test levels have no folders or tags of their own, because the level follows from the module. In the planned module design, `domain` gets unit tests, `training_log` gets module tests, and the screens get widget tests (see [Test plan by seam](docs/module-design.md#test-plan-by-seam)).
+
+`flutter test --coverage` writes the coverage to `coverage/lcov.info`, which git ignores. There is no minimum coverage.
+
 ## Regenerating the Firebase options
 
 The FlutterFire CLI generates `lib/firebase_options_dev.dart` and `lib/firebase_options_prod.dart`. Regenerate them when an app in a Firebase project changes. Start with a clean working tree, because step 2 discards uncommitted changes in `android/` and `firebase.json`.

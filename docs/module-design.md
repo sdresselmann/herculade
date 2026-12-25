@@ -71,7 +71,7 @@ The `RenameResult` is `renamed`, or `conflict(Exercise existing)`. On a conflict
 
 **Concurrency:** whole-day writes mean last write wins per day (ADR 0001). That is acceptable for one user on two devices. Firestore's latency compensation updates the `day()` stream right away, even without offline persistence, so the UI needs no local copy or debounce. It saves when a field is committed.
 
-**Seam and tests (dependency category 2, local-substitutable):** `fake_cloud_firestore` is an in-memory `FirebaseFirestore`. `TrainingLog` takes the instance in its constructor, and tests pass the fake. **No repository port and no hand-written in-memory adapter:** there would be only one real adapter, so a port would be a hypothetical seam that doubles the surface for nothing. Tests go through the 7 methods above (rename/merge, garbage collection, prefill across days, month query). The module tests for the previous-day lookup show whether the fake supports `array-contains` combined with `orderBy`. If the fake doesn't support that query, those cases run against the Firestore emulator.
+**Seam and tests (dependency category 2, local-substitutable):** `fake_cloud_firestore` is an in-memory `FirebaseFirestore`. `TrainingLog` takes the instance in its constructor, and tests pass the fake. **No repository port and no hand-written in-memory adapter:** there would be only one real adapter, so a port would be a hypothetical seam that doubles the surface for nothing. Tests go through the 7 methods above (rename/merge, garbage collection, prefill across days, month query). `fake_cloud_firestore` supports `array-contains` combined with `orderBy`, so the previous-day lookup is tested against the fake too.
 
 ### 3. `account`: sign-in (thin, on purpose)
 

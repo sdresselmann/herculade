@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'firebase_options_dev.dart' as dev;
 import 'firebase_options_prod.dart' as prod;
@@ -13,6 +14,10 @@ const authEmulatorPort = 9099;
 const firestoreEmulatorPort = 8080;
 
 typedef Backend = ({FirebaseOptions options, String? emulatorHost});
+
+final firestoreProvider = Provider<FirebaseFirestore>(
+  (ref) => FirebaseFirestore.instance,
+);
 
 Future<void> connectToFirebase(String env) async {
   final backend = _backendForThisDevice(env);

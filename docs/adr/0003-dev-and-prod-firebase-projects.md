@@ -2,7 +2,7 @@
 
 The app uses two Firebase projects: a development project ("dev") and a production project ("prod"). With one project, every pull request preview channel of #13 runs against the same Firestore database as the live app. A bug in a pull request can then change real training data.
 
-Local runs and all tests use the local Auth and Firestore emulators (#4, #5, #6). Only the pull request preview channels use the dev project. Each pull request preview deploys the pull request's web build, `firestore.rules`, and `firestore.indexes.json` to the dev project.
+Local runs, integration tests, and security rules tests use the local Auth and Firestore emulators (#4, #6). Unit, module, and widget tests need no emulators (#5). Only the pull request preview channels use the dev project. Each pull request preview deploys the pull request's web build, `firestore.rules`, and `firestore.indexes.json` to the dev project.
 
 A merge to `main` deploys to the prod project, which serves the live URL. The Android release APK (#14) connects to the prod project.
 
