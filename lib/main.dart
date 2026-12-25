@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'backend.dart';
@@ -6,7 +7,7 @@ import 'l10n/app_localizations.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await connectToFirebase(const String.fromEnvironment('ENV'));
-  runApp(const HerculadeApp());
+  runApp(const ProviderScope(child: HerculadeApp()));
 }
 
 class HerculadeApp extends StatelessWidget {
