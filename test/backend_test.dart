@@ -41,39 +41,55 @@ void main() {
   final dev = _options('herculade-dev');
   final prod = _options('herculade-prod');
 
-  Backend pick(String env, {required bool isAndroid}) =>
-      backendFor(env, isAndroid: isAndroid, dev: dev, prod: prod);
+  BackendConfig pickConfigFor(String env, {required bool isAndroid}) =>
+      selectBackendConfig(env, isAndroid: isAndroid, dev: dev, prod: prod);
 
-  for (final isAndroid in [false, true]) {
-    final platform = isAndroid ? 'Android' : 'web';
+  test('local on the web uses the demo project and emulators on localhost', () {
+    final config = pickConfigFor('local', isAndroid: false);
 
-    test('local on $platform uses the emulators under the demo project', () {
-      final backend = pick('local', isAndroid: isAndroid);
+    expect(config.options, dev.copyWith(projectId: 'demo-herculade'));
+    expect(config.emulatorHost, 'localhost');
+  });
 
-      expect(backend.options.projectId, localProjectId);
-      expect(backend.options.apiKey, dev.apiKey);
-      expect(backend.emulatorHost, isAndroid ? '10.0.2.2' : 'localhost');
-    });
+  test('local on Android uses the demo project and emulators on 10.0.2.2', () {
+    final config = pickConfigFor('local', isAndroid: true);
 
-    test('dev on $platform uses the dev project and no emulator', () {
-      final backend = pick('dev', isAndroid: isAndroid);
+    expect(config.options, dev.copyWith(projectId: 'demo-herculade'));
+    expect(config.emulatorHost, '10.0.2.2');
+  });
 
-      expect(backend.options, dev);
-      expect(backend.emulatorHost, isNull);
-    });
+  test('dev on the web uses the dev project and no emulator', () {
+    final config = pickConfigFor('dev', isAndroid: false);
 
-    test('prod on $platform uses the prod project and no emulator', () {
-      final backend = pick('prod', isAndroid: isAndroid);
+    expect(config.options, dev);
+    expect(config.emulatorHost, isNull);
+  });
 
-      expect(backend.options, prod);
-      expect(backend.emulatorHost, isNull);
-    });
-  }
+  test('dev on Android uses the dev project and no emulator', () {
+    final config = pickConfigFor('dev', isAndroid: true);
+
+    expect(config.options, dev);
+    expect(config.emulatorHost, isNull);
+  });
+
+  test('prod on the web uses the prod project and no emulator', () {
+    final config = pickConfigFor('prod', isAndroid: false);
+
+    expect(config.options, prod);
+    expect(config.emulatorHost, isNull);
+  });
+
+  test('prod on Android uses the prod project and no emulator', () {
+    final config = pickConfigFor('prod', isAndroid: true);
+
+    expect(config.options, prod);
+    expect(config.emulatorHost, isNull);
+  });
 
   for (final env in ['', 'staging']) {
     test('ENV "$env" stops with the value and the missing argument', () {
       expect(
-        () => pick(env, isAndroid: false),
+        () => pickConfigFor(env, isAndroid: false),
         throwsA(
           isA<StateError>().having(
             (e) => e.message,
