@@ -169,11 +169,15 @@ The FlutterFire CLI generates `lib/firebase_options_dev.dart` and `lib/firebase_
 
 A branch is named `<type>/<issue>-<short_description>`, for example `feat/12-day-table`. The type is a commit type (see [Commits](#commits)).
 
+Small changes of type `fix` (including hotfixes), `refactor`, or `docs` do not always need an issue. Every other type needs one. If an issue exists, its number is required.
+
+Without an issue, the branch name, the commit subjects, and the pull request title carry no issue number, and the pull request has no `Closes #<issue>` line. For example, the branch is `refactor/backend-config-names` and the commit subject is `refactor(firebase): name the backend config selection for what it does`.
+
 A branch starts from `main` and holds one topic. A branch stacks on another branch only if it has a real dependency on that branch.
 
 ## Commits
 
-Every commit on a branch and every pull request title has the format `type(scope): description (#<issue>)`, for example `feat(day-table): add a set row (#12)`.
+Every commit on a branch and every pull request title has the format `type(scope): description (#<issue>)`, for example `feat(day-table): add a set row (#12)`. Without an issue, the format is `type(scope): description` (see [Branches](#branches)).
 
 Why: every branch commit lands on `main`, and the pull request title becomes the merge commit message.
 
