@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:herculade/backend.dart';
 import 'package:herculade/main.dart' as app;
 import 'package:integration_test/integration_test.dart';
 
@@ -30,10 +31,13 @@ void main() {
 
     // The real Firestore also answers permission-denied for the demo project. The web plugin does not expose the host.
     if (!kIsWeb) {
-      expect(FirebaseFirestore.instance.settings.host, '10.0.2.2:8080');
+      expect(
+        FirebaseFirestore.instance.settings.host,
+        '$emulatorHostOnAndroid:$firestoreEmulatorPort',
+      );
     }
     await expectLater(
-      FirebaseFirestore.instance.doc('probe/denied').get(),
+      FirebaseFirestore.instance.doc('denied/any-path').get(),
       throwsA(
         isA<FirebaseException>().having(
           (e) => e.code,

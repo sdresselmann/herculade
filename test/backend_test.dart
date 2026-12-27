@@ -51,12 +51,15 @@ void main() {
     expect(config.emulatorHost, 'localhost');
   });
 
-  test('local on Android uses the demo project and emulators on 10.0.2.2', () {
-    final config = pickConfigFor('local', isAndroid: true);
+  test(
+    'local on Android uses the demo project and the Android emulator host',
+    () {
+      final config = pickConfigFor('local', isAndroid: true);
 
-    expect(config.options, dev.copyWith(projectId: 'demo-herculade'));
-    expect(config.emulatorHost, '10.0.2.2');
-  });
+      expect(config.options, dev.copyWith(projectId: 'demo-herculade'));
+      expect(config.emulatorHost, emulatorHostOnAndroid);
+    },
+  );
 
   test('dev on the web uses the dev project and no emulator', () {
     final config = pickConfigFor('dev', isAndroid: false);
