@@ -110,17 +110,19 @@ void main() {
   }
 
   test('the emulator ports match firebase.json', () {
-    final config = jsonDecode(File('firebase.json').readAsStringSync()) as Map;
-    final emulators = config['emulators'] as Map;
+    final firebaseJson =
+        jsonDecode(File('firebase.json').readAsStringSync()) as Map;
+    final emulators = firebaseJson['emulators'] as Map;
 
-    expect((emulators['auth'] as Map)['port'], authEmulatorPort);
-    expect((emulators['firestore'] as Map)['port'], firestoreEmulatorPort);
+    expect(emulators['auth'], containsPair('port', authEmulatorPort));
+    expect(emulators['firestore'], containsPair('port', firestoreEmulatorPort));
   });
 
   test('the local project ID matches the default project in .firebaserc', () {
-    final config = jsonDecode(File('.firebaserc').readAsStringSync()) as Map;
+    final firebaserc =
+        jsonDecode(File('.firebaserc').readAsStringSync()) as Map;
 
-    expect((config['projects'] as Map)['default'], localProjectId);
+    expect(firebaserc['projects'], containsPair('default', localProjectId));
   });
 
   testWidgets('a widget reads a document from the overridden Firestore', (
