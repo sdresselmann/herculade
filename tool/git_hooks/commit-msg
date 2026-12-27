@@ -1,0 +1,39 @@
+#!/bin/sh
+# Checks the commit subject, see "Commits" in CONTRIBUTING.md.
+set -eu
+
+types='feat
+fix
+docs
+test
+refactor
+chore
+ci
+build'
+types_without_issue='fix|refactor|docs'
+
+scope='\([^()[:space:]]+\)'
+# No "(#" at the start: otherwise "fix(app): (#7)" passes with the issue number as its description.
+description='([^[:space:](]|\([^#]).*'
+
+any_type=$(printf '%s\n' "$types" | paste -s -d '|' -)
+with_issue="^($any_type)$scope: $description \(#[0-9]+\)$"
+without_issue="^(($types_without_issue)$scope|chore\(deps(-dev)?\)): $description$"
+
+# Trailing whitespace is ignored, because git removes it only after this hook.
+subject=$(sed -n -e 's/[[:space:]]*$//' -e '/^$/d' -e '/^#/d' -e 'p;q' "$1")
+
+if printf '%s\n' "$subject" | grep -Eq -e "$with_issue" -e "$without_issue"; then
+  exit 0
+fi
+
+cat >&2 <<MESSAGE
+Invalid commit subject: $subject
+
+Expected: type(scope): description (#<issue>)
+Only $types_without_issue, chore(deps) and chore(deps-dev) may leave out the issue number.
+
+Allowed types:
+$types
+MESSAGE
+exit 1

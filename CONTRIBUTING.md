@@ -111,6 +111,8 @@ Run the Windows steps in PowerShell and the WSL steps in bash, in this order.
     flutterfire --version
     ```
 
+13. Turn on the [git hooks](#git-hooks) in your clone of this repository.
+
 ## Running the app locally
 
 A local run connects the app to the Firebase Auth and Firestore emulators. The emulators run under the demo project `demo-herculade` (alias `default` in `.firebaserc`) and keep test accounts and test data in `.emulator-data/`, which git ignores.
@@ -167,13 +169,33 @@ Beyond the [toolchain setup](#toolchain-setup), there is nothing to install by h
 
 To update Chrome, set `chrome_version` in the script to a version from https://googlechromelabs.github.io/chrome-for-testing/.
 
-After a run of the `rules` part, `flutter analyze` is slow on the Windows drive, because it also watches `rules_test/node_modules/`. Pass the Dart folders instead:
-
-```bash
-flutter analyze lib test integration_test test_driver
-```
+After a run of the `rules` part, `flutter analyze` is slow on the Windows drive, because it also watches `rules_test/node_modules/`. Run the `flutter analyze` command from `tool/git_hooks/pre-commit` instead, which passes only the Dart folders.
 
 If the web or Android part fails, check `build/chromedriver.log` or `build/android-emulator.log`.
+
+## Git hooks
+
+The git hooks in `tool/git_hooks/` run checks before each commit and push. Turn them on once per clone. The setting applies to Windows git, WSL git, and linked worktrees. Use a linked worktree only with the git that created it, because Windows git and WSL git cannot read each other's worktree paths.
+
+```bash
+git config core.hooksPath tool/git_hooks
+```
+
+- **`pre-commit`** checks the staged Dart files with `dart format` and runs `flutter analyze` on all Dart folders, including files that are not staged. If only Markdown files are staged, the hook skips both checks.
+- **`commit-msg`** checks the commit subject (see [Commits](#commits)).
+- **`pre-push`** runs `flutter test` on the checked-out branch, even if you push another one. Push from the checkout that has the branch checked out; from `main`, no tests run. If the branch changes only Markdown files compared with `origin/main`, the hook skips the tests.
+
+The option `--no-verify` of `git commit` and `git push` skips the hooks.
+
+`pre-commit` and `pre-push` check the working tree, not a copy of the commit. This has two effects:
+
+- An error that you fixed in the working tree but did not stage passes the hooks. Until #8 adds CI, nothing catches it.
+- In a partial commit, an unfinished file can block the commit. Set the file aside with one of these commands, and bring it back with `git stash pop` after the commit:
+
+  ```bash
+  git stash push --keep-index -- <file>  # tracked file
+  git stash push -u -- <file>            # untracked file
+  ```
 
 ## Regenerating the Firebase options
 
@@ -199,7 +221,9 @@ The FlutterFire CLI generates `lib/firebase_options_dev.dart` and `lib/firebase_
 
 A branch is named `<type>/<issue>-<short_description>`, for example `feat/12-day-table`. The type is a commit type (see [Commits](#commits)).
 
-Small changes of type `fix` (including hotfixes), `refactor`, or `docs` do not always need an issue. Every other type needs one. If an issue exists, its number is required.
+Small changes of type `fix` (including hotfixes), `refactor`, or `docs` do not always need an issue. Dependency updates from Dependabot and Renovate have no issue; their commit subjects start with `chore(deps)` or `chore(deps-dev)`. Every other change needs an issue.
+
+If an issue exists, its number is required.
 
 Without an issue, the branch name, the commit subjects, and the pull request title carry no issue number, and the pull request has no `Closes #<issue>` line. For example, the branch is `refactor/backend-config-names` and the commit subject is `refactor(firebase): name the backend config selection for what it does`.
 
@@ -211,9 +235,11 @@ Every commit on a branch and every pull request title has the format `type(scope
 
 Why: every branch commit lands on `main`, and the pull request title becomes the merge commit message.
 
-- **type**: a [Conventional Commits](https://www.conventionalcommits.org) type, for example `feat`, `fix`, `docs`, `test`, `refactor`, or `chore`.
-- **scope**: the area of the app or repo that the commit changes. There are no topic labels, because the scope names the area.
+- **type**: a [Conventional Commits](https://www.conventionalcommits.org) type from the list in `tool/git_hooks/commit-msg`.
+- **scope**: the area of the app or repo that the commit changes. The scope is mandatory; a change across the whole repository uses the scope `repo`. There are no topic labels, because the scope names the area.
 - **description**: what the commit does, in the imperative.
+
+The `commit-msg` [hook](#git-hooks) rejects every other subject, including `feat(app)!: …`, `fixup! …`, and the default merge subject of git. `git revert` skips this hook, so replace the default subject of a revert with one in the commit format yourself.
 
 ## Merging
 
@@ -245,7 +271,7 @@ An issue is done when:
 5. Docs are updated where needed (glossary, ADR, `CONTRIBUTING.md`).
 6. The issue closes only through `Closes #<issue>` in the pull request, so only once the code is on `main`.
 
-Until #8, no CI enforces points 2 and 3. Run the checks yourself before you open the pull request.
+The [git hooks](#git-hooks) run the commands of points 2 and 3, but a developer can skip them, and no CI enforces these points until #8. If a hook did not run, because you skipped it or because git does not run `pre-commit` on a rebase, cherry-pick, or revert, run its commands yourself before you open the pull request.
 
 ## Labels
 

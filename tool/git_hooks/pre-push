@@ -1,0 +1,14 @@
+#!/bin/sh
+# Runs the tests before a push, see "Git hooks" in CONTRIBUTING.md.
+set -eu
+
+# Fails if origin/main is unknown, so the tests run in that case too.
+if git diff --quiet origin/main...HEAD -- . ':!*.md' 2>/dev/null; then
+  echo "pre-push: tests skipped, the checked-out branch changes nothing but Markdown compared with origin/main." >&2
+  exit 0
+fi
+
+# In a linked worktree, git sets GIT_DIR, and Flutter would read this repository's commit as its own SDK version.
+unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE
+
+flutter test

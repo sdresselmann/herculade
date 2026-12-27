@@ -1,0 +1,22 @@
+#!/bin/sh
+# Checks formatting and static analysis before a commit, see "Git hooks" in CONTRIBUTING.md.
+set -eu
+
+if git diff --cached --quiet -- . ':!*.md'; then
+  exit 0
+fi
+staged_dart_files=$(git -c core.quotePath=false diff --cached --name-only --diff-filter=d -- '*.dart')
+
+# In a linked worktree, git sets GIT_DIR, and Flutter would read this repository's commit as its own SDK version.
+unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE
+
+if [ -n "$staged_dart_files" ]; then
+  # -s, because dart.bat on Windows allows shorter command lines than xargs assumes.
+  printf '%s\n' "$staged_dart_files" | xargs -d '\n' -s 7500 dart format --output=none --set-exit-if-changed || {
+    echo "Commit blocked: run 'dart format' on the changed files above and stage them." >&2
+    exit 1
+  }
+fi
+
+# The folders are named, because analyzing the root also watches rules_test/node_modules and takes over 100 s.
+flutter analyze lib test integration_test test_driver
