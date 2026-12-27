@@ -54,3 +54,7 @@ app.*.map.json
 .emulator-data/
 # Left behind when the export is interrupted
 firebase-export-*/
+
+# Emulator tests (tool/emulator_tests.sh)
+/.chrome-for-testing/
+/rules_test/node_modules/
