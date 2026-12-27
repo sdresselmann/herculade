@@ -16,11 +16,13 @@ FirebaseOptions _options(String projectId) => FirebaseOptions(
   projectId: projectId,
 );
 
+const _greetingField = 'text';
+
 final _greetingProvider = StreamProvider<String>(
   (ref) =>
       _greetingDocument(ref.watch(firestoreProvider))
           .snapshots()
-          .map((snapshot) => snapshot.data()!['text'] as String),
+          .map((snapshot) => snapshot.data()![_greetingField] as String),
 );
 
 DocumentReference<Map<String, dynamic>> _greetingDocument(
@@ -124,8 +126,9 @@ void main() {
   testWidgets('a widget reads a document from the overridden Firestore', (
     tester,
   ) async {
+    const greeting = 'Hallo aus dem Fake';
     final firestore = FakeFirebaseFirestore();
-    await _greetingDocument(firestore).set({'text': 'Hallo aus dem Fake'});
+    await _greetingDocument(firestore).set({_greetingField: greeting});
 
     await tester.pumpWidget(
       ProviderScope(
@@ -135,6 +138,6 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Hallo aus dem Fake'), findsOneWidget);
+    expect(find.text(greeting), findsOneWidget);
   });
 }
