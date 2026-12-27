@@ -47,7 +47,7 @@ void main() {
   test('local on the web uses the demo project and emulators on localhost', () {
     final config = pickConfigFor('local', isAndroid: false);
 
-    expect(config.options, dev.copyWith(projectId: 'demo-herculade'));
+    expect(config.options, dev.copyWith(projectId: localProjectId));
     expect(config.emulatorHost, 'localhost');
   });
 
@@ -56,7 +56,7 @@ void main() {
     () {
       final config = pickConfigFor('local', isAndroid: true);
 
-      expect(config.options, dev.copyWith(projectId: 'demo-herculade'));
+      expect(config.options, dev.copyWith(projectId: localProjectId));
       expect(config.emulatorHost, emulatorHostOnAndroid);
     },
   );
@@ -113,6 +113,12 @@ void main() {
 
     expect((emulators['auth'] as Map)['port'], authEmulatorPort);
     expect((emulators['firestore'] as Map)['port'], firestoreEmulatorPort);
+  });
+
+  test('the local project ID matches the default project in .firebaserc', () {
+    final config = jsonDecode(File('.firebaserc').readAsStringSync()) as Map;
+
+    expect((config['projects'] as Map)['default'], localProjectId);
   });
 
   testWidgets('a widget reads a document from the overridden Firestore', (
