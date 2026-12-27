@@ -5,7 +5,7 @@
 Herculade is a Flutter app for Android and the web. The developer machine runs Windows with WSL2 and has two Flutter SDKs, both git checkouts of tag `3.50.1` (Dart 3.14):
 
 - **Windows SDK** in `C:\dev\flutter`: the main toolchain for IntelliJ, the Android emulator, and Chrome.
-- **WSL SDK** in `$HOME/flutter`: the toolchain for the coding agent (Claude Code), which runs in a WSL sandbox that cannot run Windows binaries. The coding agent uses it for tests, `flutter analyze`, and `dart format`.
+- **WSL SDK** in `$HOME/flutter`: the toolchain for the coding agent (Claude Code), which runs in a WSL sandbox that cannot run Windows binaries. This SDK also runs the web part of the [emulator tests](#running-the-emulator-tests). The coding agent uses it for tests, `flutter analyze`, and `dart format`.
 
 An SDK upgrade moves both SDKs to the same tag. Both SDKs rewrite `.dart_tool/package_config.json`, so run `flutter pub get` after you switch from one side to the other. The sandbox configuration of the coding agent is documented separately (#10).
 
@@ -76,10 +76,11 @@ Run the Windows steps in PowerShell and the WSL steps in bash, in this order.
 
 ### WSL (Ubuntu 22.04)
 
-9. Install JDK 25 if it is missing. Firebase CLI 16 refuses Java older than 25.
+9. Install JDK 25 and the packages for the [emulator tests](#running-the-emulator-tests) if they are missing. Firebase CLI 16 refuses Java older than 25. `tool/emulator_tests.sh` needs `unzip` for its downloads and the libraries for headless Chrome.
 
    ```bash
    sudo apt install openjdk-25-jdk-headless
+   sudo apt install unzip libasound2 libatk-bridge2.0-0 libgbm1 libnss3 libxcomposite1 libxdamage1 libxfixes3 libxkbcommon0 libxrandr2
    ```
 
 10. Install the Flutter SDK and put it first on the PATH, so that `flutter` resolves to the Linux SDK and not to the Windows `flutter.bat`. `flutter --version` shows Flutter 3.50.1 and Dart 3.14.0.
@@ -132,18 +133,47 @@ A local run connects the app to the Firebase Auth and Firestore emulators. The e
 
 ## Running the tests
 
-The tests need no Firebase connection and no emulators. Widget tests override `firestoreProvider` (`lib/backend.dart`) in a `ProviderScope` and replace Firestore with the in-memory `fake_cloud_firestore`. `test/backend_test.dart` shows how.
+The tests in `test/` need no Firebase connection and no emulators. The integration test in `integration_test/` and the security rules tests in `rules_test/` need the Firebase emulators and run with a separate script (see [Running the emulator tests](#running-the-emulator-tests)).
 
-Run all tests, or pass a path to run one part:
+Widget tests override `firestoreProvider` (`lib/backend.dart`) in a `ProviderScope` and replace Firestore with the in-memory `fake_cloud_firestore`. `test/backend_test.dart` shows how.
+
+Run all tests in `test/`, or pass a path to run one part:
 
 ```bash
 flutter test
 flutter test test/backend_test.dart
 ```
 
-`test/` mirrors `lib/`: the tests of `lib/backend.dart` are in `test/backend_test.dart`. Test levels have no folders or tags of their own, because the level follows from the module. In the planned module design, `domain` gets unit tests, `training_log` gets module tests, and the screens get widget tests (see [Test plan by seam](docs/module-design.md#test-plan-by-seam)).
+`test/` mirrors `lib/`: the tests of `lib/backend.dart` are in `test/backend_test.dart`. Within `test/`, test levels have no folders or tags of their own, because the level follows from the module. In the planned module design, `domain` gets unit tests, `training_log` gets module tests, and the screens get widget tests (see [Test plan by seam](docs/module-design.md#test-plan-by-seam)).
 
 `flutter test --coverage` writes the coverage to `coverage/lcov.info`, which git ignores. There is no minimum coverage.
+
+## Running the emulator tests
+
+Stop the local Firebase emulators first; the script aborts if one of their ports is in use. Then run all three parts in WSL, or pass the name of one part. The script stops at the first part that fails.
+
+```bash
+tool/emulator_tests.sh
+tool/emulator_tests.sh rules
+```
+
+- **`rules`** tests `firestore.rules` against the Firestore emulator.
+- **`web`** runs the integration test in headless Chrome.
+- **`android`** runs the integration test on the Android emulator `api36`, with the Windows Flutter SDK. If `api36` is not running, the script starts it without a window and stops it afterwards. If `api36` is already running, it stays running, but the test replaces the installed Herculade app and removes it afterwards.
+
+Each part starts its own Firebase emulators with empty data and leaves `.emulator-data/` untouched.
+
+Beyond the [toolchain setup](#toolchain-setup), there is nothing to install by hand. The script runs `npm ci` in `rules_test/` when the lock file changes. After a change to `rules_test/package.json`, update the lock file with `npm --prefix rules_test install`. For the web part, the script downloads a pinned chrome-headless-shell and the matching ChromeDriver (about 150 MB) into `.chrome-for-testing/`, which git ignores.
+
+To update Chrome, set `chrome_version` in the script to a version from https://googlechromelabs.github.io/chrome-for-testing/.
+
+After a run of the `rules` part, `flutter analyze` is slow on the Windows drive, because it also watches `rules_test/node_modules/`. Pass the Dart folders instead:
+
+```bash
+flutter analyze lib test integration_test test_driver
+```
+
+If the web or Android part fails, check `build/chromedriver.log` or `build/android-emulator.log`.
 
 ## Regenerating the Firebase options
 

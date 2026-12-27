@@ -8,10 +8,13 @@ import 'firebase_options_dev.dart' as dev;
 import 'firebase_options_prod.dart' as prod;
 
 // The `demo-` prefix lets the Firebase CLI run without a login or a real project.
-const _localProjectId = 'demo-herculade';
+const localProjectId = 'demo-herculade';
 
 const authEmulatorPort = 9099;
 const firestoreEmulatorPort = 8080;
+
+// Inside the Android emulator, localhost is the emulator itself; 10.0.2.2 is the host machine.
+const emulatorHostOnAndroid = '10.0.2.2';
 
 typedef BackendConfig = ({FirebaseOptions options, String? emulatorHost});
 
@@ -49,7 +52,7 @@ BackendConfig selectBackendConfig(
   required FirebaseOptions prod,
 }) => switch (env) {
   'local' => (
-    options: dev.copyWith(projectId: _localProjectId),
+    options: dev.copyWith(projectId: localProjectId),
     emulatorHost: _emulatorHost(isAndroid: isAndroid),
   ),
   'dev' => (options: dev, emulatorHost: null),
@@ -60,6 +63,5 @@ BackendConfig selectBackendConfig(
   ),
 };
 
-// Inside the Android emulator, localhost is the emulator itself; 10.0.2.2 is the host machine.
 String _emulatorHost({required bool isAndroid}) =>
-    isAndroid ? '10.0.2.2' : 'localhost';
+    isAndroid ? emulatorHostOnAndroid : 'localhost';

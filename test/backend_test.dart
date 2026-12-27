@@ -16,11 +16,13 @@ FirebaseOptions _options(String projectId) => FirebaseOptions(
   projectId: projectId,
 );
 
+const _greetingField = 'text';
+
 final _greetingProvider = StreamProvider<String>(
   (ref) =>
       _greetingDocument(ref.watch(firestoreProvider))
           .snapshots()
-          .map((snapshot) => snapshot.data()!['text'] as String),
+          .map((snapshot) => snapshot.data()![_greetingField] as String),
 );
 
 DocumentReference<Map<String, dynamic>> _greetingDocument(
@@ -47,16 +49,19 @@ void main() {
   test('local on the web uses the demo project and emulators on localhost', () {
     final config = pickConfigFor('local', isAndroid: false);
 
-    expect(config.options, dev.copyWith(projectId: 'demo-herculade'));
+    expect(config.options, dev.copyWith(projectId: localProjectId));
     expect(config.emulatorHost, 'localhost');
   });
 
-  test('local on Android uses the demo project and emulators on 10.0.2.2', () {
-    final config = pickConfigFor('local', isAndroid: true);
+  test(
+    'local on Android uses the demo project and the Android emulator host',
+    () {
+      final config = pickConfigFor('local', isAndroid: true);
 
-    expect(config.options, dev.copyWith(projectId: 'demo-herculade'));
-    expect(config.emulatorHost, '10.0.2.2');
-  });
+      expect(config.options, dev.copyWith(projectId: localProjectId));
+      expect(config.emulatorHost, emulatorHostOnAndroid);
+    },
+  );
 
   test('dev on the web uses the dev project and no emulator', () {
     final config = pickConfigFor('dev', isAndroid: false);
@@ -105,18 +110,27 @@ void main() {
   }
 
   test('the emulator ports match firebase.json', () {
-    final config = jsonDecode(File('firebase.json').readAsStringSync()) as Map;
-    final emulators = config['emulators'] as Map;
+    final firebaseJson =
+        jsonDecode(File('firebase.json').readAsStringSync()) as Map;
+    final emulators = firebaseJson['emulators'] as Map;
 
-    expect((emulators['auth'] as Map)['port'], authEmulatorPort);
-    expect((emulators['firestore'] as Map)['port'], firestoreEmulatorPort);
+    expect(emulators['auth'], containsPair('port', authEmulatorPort));
+    expect(emulators['firestore'], containsPair('port', firestoreEmulatorPort));
+  });
+
+  test('the local project ID matches the default project in .firebaserc', () {
+    final firebaserc =
+        jsonDecode(File('.firebaserc').readAsStringSync()) as Map;
+
+    expect(firebaserc['projects'], containsPair('default', localProjectId));
   });
 
   testWidgets('a widget reads a document from the overridden Firestore', (
     tester,
   ) async {
+    const greeting = 'Hallo aus dem Fake';
     final firestore = FakeFirebaseFirestore();
-    await _greetingDocument(firestore).set({'text': 'Hallo aus dem Fake'});
+    await _greetingDocument(firestore).set({_greetingField: greeting});
 
     await tester.pumpWidget(
       ProviderScope(
@@ -126,6 +140,6 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Hallo aus dem Fake'), findsOneWidget);
+    expect(find.text(greeting), findsOneWidget);
   });
 }
