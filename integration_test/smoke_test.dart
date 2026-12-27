@@ -9,9 +9,7 @@ import 'package:integration_test/integration_test.dart';
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('the app starts and reaches the Auth and Firestore emulators', (
-    tester,
-  ) async {
+  testWidgets('the app starts, and both emulators answer', (tester) async {
     expect(
       const String.fromEnvironment('ENV'),
       'local',
@@ -20,31 +18,42 @@ void main() {
 
     await app.main();
     await tester.pumpAndSettle();
-    expect(find.text('Herculade'), findsOneWidget);
+    expect(find.byType(app.StartScreen), findsOneWidget);
 
-    final credential = await FirebaseAuth.instance
-        .createUserWithEmailAndPassword(
-          email: 'smoke@example.com',
-          password: 'secret123', // gitleaks:allow
-        );
-    expect(credential.user!.email, 'smoke@example.com');
-
-    // The real Firestore also answers permission-denied for the demo project. The web plugin does not expose the host.
-    if (!kIsWeb) {
-      expect(
-        FirebaseFirestore.instance.settings.host,
-        '$emulatorHostOnAndroid:$firestoreEmulatorPort',
-      );
-    }
-    await expectLater(
-      FirebaseFirestore.instance.doc('denied/any-path').get(),
-      throwsA(
-        isA<FirebaseException>().having(
-          (e) => e.code,
-          'code',
-          'permission-denied',
-        ),
-      ),
-    );
+    await _expectAuthCreatesAccount();
+    await _expectFirestoreDeniesRead();
   });
+}
+
+Future<void> _expectAuthCreatesAccount() async {
+  const email = 'smoke@example.com';
+
+  final credential = await FirebaseAuth.instance.createUserWithEmailAndPassword(
+    email: email,
+    password: 'secret123', // gitleaks:allow
+  );
+
+  expect(credential.user!.email, email);
+}
+
+// The rules deny every path outside users/. The denial is the server's answer, so it proves the connection.
+Future<void> _expectFirestoreDeniesRead() async {
+  // The real Firestore also denies the read, so the host must be the emulator. The web plugin does not expose the host.
+  if (!kIsWeb) {
+    expect(
+      FirebaseFirestore.instance.settings.host,
+      '$emulatorHostOnAndroid:$firestoreEmulatorPort',
+    );
+  }
+
+  await expectLater(
+    FirebaseFirestore.instance.doc('denied/any-path').get(),
+    throwsA(
+      isA<FirebaseException>().having(
+        (e) => e.code,
+        'code',
+        'permission-denied',
+      ),
+    ),
+  );
 }
