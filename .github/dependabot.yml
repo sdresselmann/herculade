@@ -11,7 +11,6 @@ updates:
     groups:
       pub-minor-patch:
         update-types: [minor, patch]
-      # Their version constraints depend on each other.
       firebase-major:
         patterns:
           - firebase_core
