@@ -15,7 +15,7 @@ jobs:
     outputs:
       markdown_only: ${{ steps.detect.outputs.markdown_only }}
     steps:
-      - uses: actions/checkout@v7.0.0
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 2
           persist-credentials: false
@@ -28,10 +28,10 @@ jobs:
     if: needs.detect.outputs.markdown_only != 'true'
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v7.0.0
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: subosito/flutter-action@v2.23.0
+      - uses: subosito/flutter-action@v2.24.0
         with:
           flutter-version-file: pubspec.yaml
           cache: true
