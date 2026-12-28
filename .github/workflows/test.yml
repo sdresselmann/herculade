@@ -1,0 +1,129 @@
+name: Test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  JAVA_VERSION: 25
+  NODE_VERSION: 24
+  FIREBASE_CLI_VERSION: 16
+
+jobs:
+  detect:
+    name: Detect changes for Test
+    runs-on: ubuntu-24.04
+    outputs:
+      markdown_only: ${{ steps.detect.outputs.markdown_only }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - id: detect
+        run: tool/detect_markdown_only.sh
+
+  unit-and-widget-tests:
+    name: Unit and widget tests
+    needs: detect
+    if: needs.detect.outputs.markdown_only != 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2.24.0
+        with:
+          flutter-version-file: pubspec.yaml
+          cache: true
+      - run: flutter test --coverage
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: coverage
+          path: coverage/lcov.info
+          if-no-files-found: error
+
+  rules-and-web-tests:
+    name: Security rules and web integration tests
+    needs: detect
+    if: needs.detect.outputs.markdown_only != 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: subosito/flutter-action@v2.24.0
+        with:
+          flutter-version-file: pubspec.yaml
+          cache: true
+      - run: npm install -g "firebase-tools@$FIREBASE_CLI_VERSION"
+      - run: tool/emulator_tests.sh rules
+      - run: tool/emulator_tests.sh web
+
+  android-tests:
+    name: Android integration test
+    needs: detect
+    if: needs.detect.outputs.markdown_only != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: subosito/flutter-action@v2.24.0
+        with:
+          flutter-version-file: pubspec.yaml
+          cache: true
+      - run: npm install -g "firebase-tools@$FIREBASE_CLI_VERSION"
+      - name: Allow the Android emulator to use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: ReactiveCircus/android-emulator-runner@v2.38.0
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          # tool/emulator_tests.sh finds the running Android emulator by this name.
+          avd-name: api36
+          script: tool/emulator_tests.sh android
+
+  release-builds:
+    name: Release builds
+    needs: detect
+    if: needs.detect.outputs.markdown_only != 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+      - uses: subosito/flutter-action@v2.24.0
+        with:
+          flutter-version-file: pubspec.yaml
+          cache: true
+      - run: flutter build web --release --dart-define-from-file=config/prod.json
+      - run: flutter build apk --release --dart-define-from-file=config/prod.json

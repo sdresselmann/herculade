@@ -7,7 +7,7 @@ Herculade is a Flutter app for Android and the web. The developer machine runs W
 - **Windows SDK** in `C:\dev\flutter`: the main toolchain for IntelliJ, the Android emulator, and Chrome.
 - **WSL SDK** in `$HOME/flutter`: the toolchain for the coding agent (Claude Code), which runs in a WSL sandbox that cannot run Windows binaries. This SDK also runs the web part of the [emulator tests](#running-the-emulator-tests). The coding agent uses it for tests, `flutter analyze`, and `dart format`.
 
-An SDK upgrade moves both SDKs to the same tag. Both SDKs rewrite `.dart_tool/package_config.json`, so run `flutter pub get` after you switch from one side to the other. The sandbox configuration of the coding agent is documented separately (#10).
+An SDK upgrade moves both SDKs to the same tag and changes the Flutter version in `pubspec.yaml`, which [CI](#ci) uses. Both SDKs rewrite `.dart_tool/package_config.json`, so run `flutter pub get` after you switch from one side to the other. The sandbox configuration of the coding agent is documented separately (#10).
 
 Run the Windows steps in PowerShell and the WSL steps in bash, in this order.
 
@@ -189,13 +189,51 @@ The option `--no-verify` of `git commit` and `git push` skips the hooks.
 
 `pre-commit` and `pre-push` check the working tree, not a copy of the commit. This has two effects:
 
-- An error that you fixed in the working tree but did not stage passes the hooks. Until #8 adds CI, nothing catches it.
+- An error that you fixed in the working tree but did not stage passes the hooks. [CI](#ci) catches it on the pull request, because CI checks the committed files.
 - In a partial commit, an unfinished file can block the commit. Set the file aside with one of these commands, and bring it back with `git stash pop` after the commit:
 
   ```bash
   git stash push --keep-index -- <file>  # tracked file
   git stash push -u -- <file>            # untracked file
   ```
+
+## CI
+
+GitHub Actions checks every pull request. `main` accepts a pull request only if all checks pass and the branch is up to date with `main`.
+
+| Workflow | Job | What it checks |
+| --- | --- | --- |
+| Analyze | `Detect changes for Analyze` | Whether the pull request changes only Markdown files |
+| Analyze | `Format and analyzer` | `dart format`, `flutter analyze`, and that `pubspec.lock` and the generated localizations are up to date |
+| Test | `Detect changes for Test` | Whether the pull request changes only Markdown files |
+| Test | `Unit and widget tests` | `flutter test`, with the coverage as an artifact |
+| Test | `Security rules and web integration tests` | The `rules` and `web` parts of the [emulator tests](#running-the-emulator-tests) |
+| Test | `Android integration test` | The `android` part of the emulator tests ([ADR 0005](docs/adr/0005-integration-test-in-chrome-and-on-android.md)) |
+| Test | `Release builds` | The web and APK release builds with `config/prod.json` |
+| Pull request checks | `Commit messages and title` | Each commit subject and the pull request title (see [Commits](#commits)) |
+| Pull request checks | `No merge commits` | That the branch contains no merge commits |
+| Pull request checks | `Dependency review` | Known vulnerabilities in new or changed pub packages, npm packages, and GitHub Actions, but not in Gradle dependencies |
+| Pull request checks | `Actions lockfile` | That `.github/workflows/actions.lock` matches the workflows ([ADR 0004](docs/adr/0004-actions-by-version-tag-with-lockfile.md)) |
+
+Analyze and Test also run on each push to `main`, always with all jobs. Pull request checks also run when you edit the pull request, for example its title.
+
+If a pull request into `main` changes only Markdown files, Analyze and Test run only their detect job and skip the others. The skip is an `if` on each job and not a `paths` filter on the workflow. A required check of a skipped workflow stays "Pending" and blocks the merge, but a skipped job counts as "Success".
+
+The ruleset of `main` matches the required checks by job name. If you rename or add a job, change the ruleset too. The detect jobs must stay required: if one fails, GitHub skips the jobs that need it and counts them as "Success".
+
+CI reads the Flutter version from `pubspec.yaml`. The versions of Java, Node, and the Firebase CLI are in `.github/workflows/test.yml`; keep them in line with the [toolchain setup](#toolchain-setup).
+
+Install the `gh actions-lock` extension once:
+
+```bash
+gh extension install github/gh-actions-lock
+```
+
+After each change to a `uses:` line, update the lockfile and commit it with the change:
+
+```bash
+gh actions-lock
+```
 
 ## Regenerating the Firebase options
 
@@ -239,7 +277,7 @@ Why: every branch commit lands on `main`, and the pull request title becomes the
 - **scope**: the area of the app or repo that the commit changes. The scope is mandatory; a change across the whole repository uses the scope `repo`. There are no topic labels, because the scope names the area.
 - **description**: what the commit does, in the imperative.
 
-The `commit-msg` [hook](#git-hooks) rejects every other subject, including `feat(app)!: …`, `fixup! …`, and the default merge subject of git. `git revert` skips this hook, so replace the default subject of a revert with one in the commit format yourself.
+The `commit-msg` [hook](#git-hooks) rejects every other subject, including `feat(app)!: …`, `fixup! …`, and the default merge subject of git. `git revert` skips this hook, so replace the default subject of a revert with one in the commit format yourself. [CI](#ci) runs the same check on every commit subject of the branch and on the pull request title.
 
 ## Merging
 
@@ -271,7 +309,7 @@ An issue is done when:
 5. Docs are updated where needed (glossary, ADR, `CONTRIBUTING.md`).
 6. The issue closes only through `Closes #<issue>` in the pull request, so only once the code is on `main`.
 
-The [git hooks](#git-hooks) run the commands of points 2 and 3, but a developer can skip them, and no CI enforces these points until #8. If a hook did not run, because you skipped it or because git does not run `pre-commit` on a rebase, cherry-pick, or revert, run its commands yourself before you open the pull request.
+[CI](#ci) enforces the commands of points 2 and 3 on every pull request that changes more than Markdown files. The [git hooks](#git-hooks) run them earlier, but you can skip the hooks, and git does not run `pre-commit` on a rebase, cherry-pick, or revert. If a hook did not run, run its commands yourself to find errors before CI does.
 
 ## Labels
 
