@@ -61,8 +61,8 @@ test_web() (
 
 test_android() (
   android_sdk=$(find_android_sdk)
-  # Built before the Android emulator starts, because both in parallel overload the machine.
-  windows_flutter build apk --debug "$smoke_test_target" "$local_backend"
+  # Built before start_avd, because both in parallel overload the developer machine.
+  flutter_for_android build apk --debug "$smoke_test_target" "$local_backend"
   adb start-server >/dev/null
   serial=$(running_avd_serial)
   if [[ -z $serial ]]; then
@@ -71,7 +71,7 @@ test_android() (
     start_avd
   fi
   wait_for_boot "$serial"
-  with_firebase_emulators auth,firestore "$(windows_flutter_command drive "$smoke_test_driver" "$smoke_test_target" \
+  with_firebase_emulators auth,firestore "$(flutter_command_for_android drive "$smoke_test_driver" "$smoke_test_target" \
     --use-application-binary=build/app/outputs/flutter-apk/app-debug.apk -d "$serial")"
 )
 
@@ -100,13 +100,17 @@ download_chrome() {
   done
 }
 
-windows_flutter() {
-  bash -c "$(windows_flutter_command "$@")"
+flutter_for_android() {
+  bash -c "$(flutter_command_for_android "$@")"
 }
 
-# PowerShell leaves $LASTEXITCODE unset if it does not find flutter, and would then exit with 0.
-windows_flutter_command() {
-  echo "powershell.exe -NoProfile -Command '\$LASTEXITCODE = 1; flutter $*; exit \$LASTEXITCODE' </dev/null"
+flutter_command_for_android() {
+  if is_wsl; then
+    # PowerShell leaves $LASTEXITCODE unset if it does not find flutter, and would then exit with 0.
+    echo "powershell.exe -NoProfile -Command '\$LASTEXITCODE = 1; flutter $*; exit \$LASTEXITCODE' </dev/null"
+  else
+    echo "flutter $*"
+  fi
 }
 
 running_avd_serial() {
@@ -119,7 +123,7 @@ running_avd_serial() {
 }
 
 start_avd() {
-  "$android_sdk/emulator/emulator.exe" -avd "$avd" -port "$avd_port" \
+  "$(sdk_binary emulator/emulator)" -avd "$avd" -port "$avd_port" \
     -no-window -no-audio -no-snapshot-save >build/android-emulator.log 2>&1 </dev/null &
 }
 
@@ -136,11 +140,28 @@ wait_for_boot() {
 
 # adb.exe ends lines with CR LF.
 adb() {
-  "$android_sdk/platform-tools/adb.exe" "$@" </dev/null | tr -d '\r'
+  "$(sdk_binary platform-tools/adb)" "$@" </dev/null | tr -d '\r'
+}
+
+sdk_binary() {
+  if is_wsl; then
+    echo "$android_sdk/$1.exe"
+  else
+    echo "$android_sdk/$1"
+  fi
 }
 
 find_android_sdk() {
-  wslpath "$(powershell.exe -NoProfile -Command '$env:LOCALAPPDATA' </dev/null | tr -d '\r')\\Android\\Sdk"
+  if is_wsl; then
+    wslpath "$(powershell.exe -NoProfile -Command '$env:LOCALAPPDATA' </dev/null | tr -d '\r')\\Android\\Sdk"
+  else
+    echo "$ANDROID_HOME"
+  fi
+}
+
+# In WSL, the Android part uses the Windows SDKs, because the Android emulator runs on Windows.
+is_wsl() {
+  command -v wslpath >/dev/null
 }
 
 main "$@"

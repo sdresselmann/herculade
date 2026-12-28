@@ -1,0 +1,68 @@
+name: Pull request checks
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+jobs:
+  commit-messages:
+    name: Commit messages and title
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check each commit subject
+        run: |
+          commits=$(git rev-list origin/main..HEAD)
+          for commit in $commits; do
+            git log -1 --format=%s "$commit" >"$RUNNER_TEMP/subject"
+            tool/git_hooks/commit-msg "$RUNNER_TEMP/subject"
+          done
+      - name: Check the pull request title
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          printf '%s\n' "$TITLE" >"$RUNNER_TEMP/title"
+          tool/git_hooks/commit-msg "$RUNNER_TEMP/title"
+
+  merge-commits:
+    name: No merge commits
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Look for merge commits
+        run: |
+          # The assignment stops the step if git fails; an empty output would pass the test.
+          merges=$(git log --merges --oneline origin/main..HEAD)
+          if [ -n "$merges" ]; then
+            printf 'Rebase the branch onto main instead of merging:\n%s\n' "$merges" >&2
+            exit 1
+          fi
+
+  dependency-review:
+    name: Dependency review
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/dependency-review-action@v5.0.1
+        with:
+          # The default checks only runtime dependencies.
+          fail-on-scopes: runtime, development, unknown
+
+  lockfile:
+    name: Actions lockfile
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: github/gh-actions-lock@verify/v0.5.1
