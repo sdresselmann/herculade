@@ -161,7 +161,7 @@ tool/emulator_tests.sh rules
 
 - **`rules`** tests `firestore.rules` against the Firestore emulator.
 - **`web`** runs the integration test in headless Chrome.
-- **`android`** runs the integration test on the Android emulator `api36`, with the Windows Flutter SDK. If `api36` is not running, the script starts it without a window and stops it afterwards. If `api36` is already running, it stays running, but the test replaces the installed Herculade app and removes it afterwards.
+- **`android`** runs the integration test on the Android emulator `api36`. In WSL, it uses the Windows Flutter and Android SDKs. On a Linux machine such as the CI runner, it uses the Linux Flutter SDK and the Android SDK in `ANDROID_HOME`. If `api36` is not running, the script starts it without a window and stops it afterwards. If `api36` is already running, it stays running, but the test replaces the installed Herculade app and removes it afterwards.
 
 Each part starts its own Firebase emulators with empty data and leaves `.emulator-data/` untouched.
 
