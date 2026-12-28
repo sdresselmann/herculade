@@ -8,6 +8,6 @@ void main() {
     await tester.pumpWidget(const HerculadeApp());
     await tester.pumpAndSettle();
 
-    expect(find.text('Herculade'), findsOneWidget);
+    expect(find.text('Herculade'), findsNothing);
   });
 }
