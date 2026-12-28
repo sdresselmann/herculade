@@ -283,7 +283,7 @@ The `commit-msg` [hook](#git-hooks) rejects every other subject, including `feat
 
 Pull requests are merged with a merge commit only.
 
-If a branch is behind `main`, rebase it onto `main`; never merge `main` into the branch. On GitHub, use "Update with rebase". Locally, run:
+If a branch is behind `main`, rebase it onto `main`; never merge `main` into the branch. Dependabot pull requests are an exception, see [Dependabot](#dependabot). On GitHub, use "Update with rebase". Locally, run:
 
 ```bash
 git rebase main
@@ -297,6 +297,15 @@ git config rerere.enabled true
 ```
 
 Tip: use `--first-parent` with `git log`, `git bisect`, and `git blame`. With it, git follows only the merge commits on `main`, one per pull request.
+
+## Dependabot
+
+Dependabot opens weekly update pull requests for pub, npm (`rules_test/`), and GitHub Actions, configured in `.github/dependabot.yml`. They run the same required checks as every other pull request.
+
+- If a Dependabot pull request is behind `main`, comment `@dependabot rebase` instead of using "Update branch". Dependabot stops rebasing once someone else pushes to its branch, and "Update branch" with a merge adds a merge commit, which [CI](#ci) rejects.
+- If the check `Actions lockfile` fails on a Dependabot pull request, run `gh actions-lock` (see [CI](#ci)) on its branch, commit, and push. From then on, rebase the branch yourself.
+
+Gradle, the Android Gradle Plugin, and Kotlin change only with a Flutter upgrade, because Flutter supports them only up to a fixed version. Dependabot therefore does not update them.
 
 ## Definition of done
 
