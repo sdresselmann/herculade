@@ -1,12 +1,11 @@
 # Herculade
 
-Flutter app for Android and the web, with Firebase as the backend. The rules of `CONTRIBUTING.md` also apply to you; this file adds only what is specific to Claude Code.
+The rules of `CONTRIBUTING.md` also apply to you. This file adds only what is specific to Claude Code.
 
 ## Commands
 
 - Format: `dart format <file>`
 - Tests: `flutter test`
-- Emulator tests: `tool/emulator_tests.sh` (see rule 4)
 - Analyzer: the `flutter analyze` command in `tool/git_hooks/pre-commit`, which holds the folder list
 - Starting the emulators: "Running the app locally" in `CONTRIBUTING.md`
 
