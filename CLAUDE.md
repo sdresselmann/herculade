@@ -20,10 +20,11 @@ Flutter app for Android and the web, with Firebase as the backend. The rules of 
 
 ## Sandbox configuration
 
-`.claude/settings.json` holds the sandbox permissions. It cannot show two things:
+`.claude/settings.json` holds the sandbox permissions. It cannot show three things:
 
 - A folder in `allowWrite` must exist before the session starts, otherwise its entry has no effect. The WSL setup in `CONTRIBUTING.md` creates the folders.
 - `TAR_OPTIONS` is set because `tar` as root tries to restore the archive owners. The sandbox forbids this, and downloads of Flutter artifacts would fail.
+- After `flutter precache --force`, run `flutter --version` once outside the sandbox. The command deletes the stamp of the Flutter tool, and the sandbox blocks the rebuild, so every later `flutter` command would fail.
 
 ## Where to look
 
