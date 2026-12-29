@@ -7,7 +7,7 @@ Herculade is a Flutter app for Android and the web. The developer machine runs W
 - **Windows SDK** in `C:\dev\flutter`: the main toolchain for IntelliJ, the Android emulator, and Chrome.
 - **WSL SDK** in `$HOME/flutter`: the toolchain for the coding agent (Claude Code), which runs in a WSL sandbox that cannot run Windows binaries. This SDK also runs the web part of the [emulator tests](#running-the-emulator-tests). The coding agent uses it for tests, `flutter analyze`, and `dart format`.
 
-An SDK upgrade moves both SDKs to the same tag and changes the Flutter version in `pubspec.yaml`, which [CI](#ci) uses. Both SDKs rewrite `.dart_tool/package_config.json`, so run `flutter pub get` after you switch from one side to the other. The sandbox configuration of the coding agent is documented separately (#10).
+An SDK upgrade moves both SDKs to the same tag and changes the Flutter version in `pubspec.yaml`, which [CI](#ci) uses. Both SDKs rewrite `.dart_tool/package_config.json`, so run `flutter pub get` after you switch from one side to the other. [`CLAUDE.md`](CLAUDE.md) holds the rules for the coding agent and explains its sandbox configuration. [`.claude/settings.json`](.claude/settings.json) holds the sandbox permissions, `TAR_OPTIONS`, and the hook that formats edited Dart files.
 
 Run the Windows steps in PowerShell and the WSL steps in bash, in this order.
 
@@ -76,11 +76,11 @@ Run the Windows steps in PowerShell and the WSL steps in bash, in this order.
 
 ### WSL (Ubuntu 22.04)
 
-9. Install JDK 25 and the packages for the [emulator tests](#running-the-emulator-tests) if they are missing. Firebase CLI 16 refuses Java older than 25. `tool/emulator_tests.sh` needs `unzip` for its downloads and the libraries for headless Chrome.
+9. Install JDK 25, `jq`, and the packages for the [emulator tests](#running-the-emulator-tests) if they are missing. Firebase CLI 16 refuses Java older than 25. The Claude Code hook that formats edited Dart files reads its input with `jq`. `tool/emulator_tests.sh` needs `unzip` for its downloads and the libraries for headless Chrome.
 
    ```bash
    sudo apt install openjdk-25-jdk-headless
-   sudo apt install unzip libasound2 libatk-bridge2.0-0 libgbm1 libnss3 libxcomposite1 libxdamage1 libxfixes3 libxkbcommon0 libxrandr2
+   sudo apt install jq unzip libasound2 libatk-bridge2.0-0 libgbm1 libnss3 libxcomposite1 libxdamage1 libxfixes3 libxkbcommon0 libxrandr2
    ```
 
 10. Install the Flutter SDK and put it first on the PATH, so that `flutter` resolves to the Linux SDK and not to the Windows `flutter.bat`. `flutter --version` shows Flutter 3.50.1 and Dart 3.14.0.
@@ -112,6 +112,12 @@ Run the Windows steps in PowerShell and the WSL steps in bash, in this order.
     ```
 
 13. Turn on the [git hooks](#git-hooks) in your clone of this repository.
+
+14. Create the folders that the coding agent may write to. The agent cannot create them from inside the sandbox, and a permission for a missing folder has no effect. Run the command from the repository root, because it reads the list from `.claude/settings.json`.
+
+    ```bash
+    jq -r '.sandbox.filesystem.allowWrite[]' .claude/settings.json | sed "s|^~|$HOME|" | xargs mkdir -p
+    ```
 
 ## Running the app locally
 
@@ -184,6 +190,15 @@ git config core.hooksPath tool/git_hooks
 - **`pre-commit`** checks the staged Dart files with `dart format` and runs `flutter analyze` on all Dart folders, including files that are not staged. If only Markdown files are staged, the hook skips both checks.
 - **`commit-msg`** checks the commit subject (see [Commits](#commits)).
 - **`pre-push`** runs `flutter test` on the checked-out branch, even if you push another one. Push from the checkout that has the branch checked out; from `main`, no tests run. If the branch changes only Markdown files compared with `origin/main`, the hook skips the tests.
+
+To push a branch with Windows git from a linked worktree that WSL git created, move the branch to the main checkout first. Git allows a branch to be checked out only once, so the worktree must go:
+
+1. Commit everything in the worktree.
+2. End the Claude Code session that uses the worktree. If Claude Code asks, keep the worktree: removing it there can also delete the branch, including unpushed commits.
+3. In WSL, run `git worktree remove <path>` from the main checkout. If git refuses because the worktree is locked, run `git worktree unlock <path>` first.
+4. Check out the branch in the main checkout.
+5. Run `git config core.hooksPath tool/git_hooks` in the main checkout. When Claude Code creates a worktree, it replaces this value with an absolute WSL path. Windows git finds no hooks there and skips them without a message.
+6. Push from the main checkout. The `pre-push` hook then tests the branch.
 
 The option `--no-verify` of `git commit` and `git push` skips the hooks.
 
