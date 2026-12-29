@@ -76,11 +76,11 @@ Run the Windows steps in PowerShell and the WSL steps in bash, in this order.
 
 ### WSL (Ubuntu 22.04)
 
-9. Install JDK 25, `jq`, and the packages for the [emulator tests](#running-the-emulator-tests) if they are missing. Firebase CLI 16 refuses Java older than 25. The Claude Code hook that formats edited Dart files reads its input with `jq`. `tool/emulator_tests.sh` needs `unzip` for its downloads and the libraries for headless Chrome.
+9. Install JDK 25, `jq`, `bubblewrap`, `socat`, and the packages for the [emulator tests](#running-the-emulator-tests) if they are missing. Firebase CLI 16 refuses Java older than 25. The Claude Code hook that formats edited Dart files reads its input with `jq`. The sandbox of Claude Code needs `bubblewrap` and `socat`; without them, Claude Code runs commands without the sandbox by default. `tool/emulator_tests.sh` needs `unzip` for its downloads and the libraries for headless Chrome.
 
    ```bash
    sudo apt install openjdk-25-jdk-headless
-   sudo apt install jq unzip libasound2 libatk-bridge2.0-0 libgbm1 libnss3 libxcomposite1 libxdamage1 libxfixes3 libxkbcommon0 libxrandr2
+   sudo apt install jq bubblewrap socat unzip libasound2 libatk-bridge2.0-0 libgbm1 libnss3 libxcomposite1 libxdamage1 libxfixes3 libxkbcommon0 libxrandr2
    ```
 
 10. Install the Flutter SDK and put it first on the PATH, so that `flutter` resolves to the Linux SDK and not to the Windows `flutter.bat`. `flutter --version` shows Flutter 3.50.1 and Dart 3.14.0.
@@ -118,6 +118,8 @@ Run the Windows steps in PowerShell and the WSL steps in bash, in this order.
     ```bash
     jq -r '.sandbox.filesystem.allowWrite[]' .claude/settings.json | sed "s|^~|$HOME|" | xargs mkdir -p
     ```
+
+    Then turn on the sandbox with `/sandbox` in Claude Code. The committed `.claude/settings.json` does not turn it on, because that is a personal setting.
 
 ## Running the app locally
 
