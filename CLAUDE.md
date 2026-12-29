@@ -12,8 +12,8 @@ Flutter app for Android and the web, with Firebase as the backend. The rules of 
 
 ## Agent rules
 
-1. Run `flutter` and `dart` from WSL, never `flutter.bat`. The sandbox cannot run Windows binaries.
-2. Use WSL git, never `git.exe`, also for worktrees. The sandbox cannot run Windows binaries, and Windows git cannot open a worktree that WSL git created. Run a checkout, merge, or rebase that changes `.claude/settings.json` outside the sandbox: the file is write-protected there, and git can leave the old version in place.
+1. Run `flutter` and `dart` from WSL, not `flutter.bat`. The sandbox cannot run Windows binaries. The one exception is a check of the Windows side, such as `flutter test` with the Windows SDK: run it outside the sandbox.
+2. Use WSL git, not `git.exe`, also for worktrees. The sandbox cannot run Windows binaries, and Windows git cannot open a worktree that WSL git created. The one exception is a test of the git hooks with Windows git: run it outside the sandbox, in a throwaway clone. Run a checkout, merge, or rebase that changes `.claude/settings.json` outside the sandbox: the file is write-protected there, and git can leave the old version in place.
 3. Stage files by explicit path, never with `git add .` or `git add -A`. The sandbox shows placeholder files such as `.bashrc` in the repository.
 4. Run `npm_config_cache=$TMPDIR/npmc tool/emulator_tests.sh rules` in the sandbox; the default npm cache is not writable there. Run the `web` and `android` parts only outside the sandbox: it blocks the Unix sockets that Chrome needs and the Windows binaries that the Android part uses.
 5. Write each pull request body by filling `.github/pull_request_template.md`, not in the format of the global `mattpocock-skills:pr` skill. The skill brings its own sections, so the definition-of-done checklist would be missing.
