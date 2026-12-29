@@ -331,7 +331,7 @@ An issue is done when:
 1. All acceptance criteria are checked, with evidence in the pull request.
 2. New logic has tests, and `flutter test` passes.
 3. `flutter analyze` reports nothing, and `dart format` changes nothing.
-4. New UI text lives in the ARB file ([ADR 0007](docs/adr/0007-german-ui-with-gen-l10n.md)).
+4. New UI text lives in the ARB file ([ADR 0007](docs/adr/0007-german-ui-with-gen-l10n.md)). After a change to `lib/l10n/app_de.arb`, run `flutter pub get` and commit the regenerated `app_localizations*.dart` files with it; `flutter test` does not regenerate them.
 5. Docs are updated where needed (glossary, ADR, `CONTRIBUTING.md`).
 6. The issue closes only through `Closes #<issue>` in the pull request, so only once the code is on `main`.
 
