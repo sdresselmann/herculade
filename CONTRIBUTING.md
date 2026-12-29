@@ -183,30 +183,26 @@ If the web or Android part fails, check `build/chromedriver.log` or `build/andro
 
 ## Git hooks
 
-The git hooks in `tool/git_hooks/` run checks before each commit and push. Turn them on once per clone. The setting applies to Windows git, WSL git, and linked worktrees. Use a linked worktree only with the git that created it, because Windows git and WSL git cannot read each other's worktree paths.
+The git hooks in `tool/git_hooks/` run checks before each commit. Turn them on once per clone. The setting applies to Windows git, WSL git, and linked worktrees. Use a linked worktree only with the git that created it, because Windows git and WSL git cannot read each other's worktree paths.
 
 ```bash
 git config core.hooksPath tool/git_hooks
 ```
 
+When Claude Code creates a worktree, it replaces this value with an absolute WSL path. Windows git finds no hooks there and skips them without a message. Run the command again before you commit with Windows git.
+
 - **`pre-commit`** checks the staged Dart files with `dart format` and runs `flutter analyze` on all Dart folders, including files that are not staged. If only Markdown files are staged, the hook skips both checks.
 - **`commit-msg`** checks the commit subject (see [Commits](#commits)).
-- **`pre-push`** runs `flutter test` on the checked-out branch, even if you push another one. Push from the checkout that has the branch checked out; from `main`, no tests run. If the branch changes only Markdown files compared with `origin/main`, the hook skips the tests.
 
-To push a branch with Windows git from a linked worktree that WSL git created, move the branch to the main checkout first. Git allows a branch to be checked out only once, so the worktree must go:
+No hook runs the tests, so you can push unfinished work. [CI](#ci) runs them on every pull request that changes more than Markdown files; to run them locally, see [Running the tests](#running-the-tests).
 
-1. Commit everything in the worktree.
-2. End the Claude Code session that uses the worktree. If Claude Code asks, keep the worktree: removing it there can also delete the branch, including unpushed commits.
-3. In WSL, run `git worktree remove <path>` from the main checkout. If git refuses because the worktree is locked, run `git worktree unlock <path>` first.
-4. Check out the branch in the main checkout.
-5. Run `git config core.hooksPath tool/git_hooks` in the main checkout. When Claude Code creates a worktree, it replaces this value with an absolute WSL path. Windows git finds no hooks there and skips them without a message.
-6. Push from the main checkout. The `pre-push` hook then tests the branch.
+To push a branch with Windows git from a linked worktree that WSL git created, commit in the worktree, then run `git push -u origin <branch>` in the main checkout. The branch does not have to be checked out there.
 
-The option `--no-verify` of `git commit` and `git push` skips the hooks.
+The option `--no-verify` of `git commit` skips the hooks.
 
-`pre-commit` and `pre-push` check the working tree, not a copy of the commit. This has two effects:
+`pre-commit` checks the working tree, not a copy of the commit. This has two effects:
 
-- An error that you fixed in the working tree but did not stage passes the hooks. [CI](#ci) catches it on the pull request, because CI checks the committed files.
+- An error that you fixed in the working tree but did not stage passes the hook. [CI](#ci) catches it on the pull request, because CI checks the committed files.
 - In a partial commit, an unfinished file can block the commit. Set the file aside with one of these commands, and bring it back with `git stash pop` after the commit:
 
   ```bash
@@ -335,7 +331,7 @@ An issue is done when:
 5. Docs are updated where needed (glossary, ADR, `CONTRIBUTING.md`).
 6. The issue closes only through `Closes #<issue>` in the pull request, so only once the code is on `main`.
 
-[CI](#ci) enforces the commands of points 2 and 3 on every pull request that changes more than Markdown files. The [git hooks](#git-hooks) run them earlier, but you can skip the hooks, and git does not run `pre-commit` on a rebase, cherry-pick, or revert. If a hook did not run, run its commands yourself to find errors before CI does.
+[CI](#ci) enforces the commands of points 2 and 3 on every pull request that changes more than Markdown files. The `pre-commit` [hook](#git-hooks) runs the commands of point 3 earlier, but you can skip it, and git does not run it on a rebase, cherry-pick, or revert. If the hook did not run, run its commands yourself to find errors before CI does.
 
 ## Labels
 
