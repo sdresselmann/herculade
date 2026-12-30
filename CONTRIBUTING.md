@@ -2,7 +2,7 @@
 
 ## Toolchain setup
 
-Herculade is a Flutter app for Android and the web. The developer machine runs Windows with WSL2 and has two Flutter SDKs, both git checkouts of tag `3.50.1` (Dart 3.14):
+Herculade is a Flutter app for Android and the web. The developer machine runs Windows with WSL2 and has two Flutter SDKs, both git checkouts of tag `3.50.4` (Dart 3.14):
 
 - **Windows SDK** in `C:\dev\flutter`: the main toolchain for IntelliJ, the Android emulator, and Chrome.
 - **WSL SDK** in `$HOME/flutter`: the toolchain for the coding agent (Claude Code), which runs in a WSL sandbox that cannot run Windows binaries. This SDK also runs the web part of the [emulator tests](#running-the-emulator-tests). The coding agent uses it for tests, `flutter analyze`, and `dart format`.
@@ -21,7 +21,7 @@ Run the Windows steps in PowerShell and the WSL steps in bash, in this order.
 
    ```powershell
    git clone https://github.com/flutter/flutter.git C:\dev\flutter
-   git -C C:\dev\flutter checkout 3.50.1
+   git -C C:\dev\flutter checkout 3.50.4
    [Environment]::SetEnvironmentVariable('Path', [Environment]::GetEnvironmentVariable('Path', 'User') + ';C:\dev\flutter\bin', 'User')
    ```
 
@@ -44,7 +44,7 @@ Run the Windows steps in PowerShell and the WSL steps in bash, in this order.
    Get-FileHash -Algorithm SHA1 <path-to-zip>
    ```
 
-6. Install the SDK packages for API 36: the platform, the NDK, and an emulator system image. NDK 28.2.13676358 is the default NDK of Flutter 3.50.1. The new Android CLI writes package names with `/`.
+6. Install the SDK packages for API 36: the platform, the NDK, and an emulator system image. NDK 28.2.13676358 is the default NDK of Flutter 3.50.4. The new Android CLI writes package names with `/`.
 
    ```powershell
    & "$env:LOCALAPPDATA\Android\Sdk\cmdline-tools\latest\bin\android.exe" sdk install platforms/android-36 ndk/28.2.13676358 system-images/android-36/google_apis/x86_64
@@ -83,10 +83,10 @@ Run the Windows steps in PowerShell and the WSL steps in bash, in this order.
    sudo apt install jq bubblewrap socat unzip libasound2 libatk-bridge2.0-0 libgbm1 libnss3 libxcomposite1 libxdamage1 libxfixes3 libxkbcommon0 libxrandr2
    ```
 
-10. Install the Flutter SDK and put it first on the PATH, so that `flutter` resolves to the Linux SDK and not to the Windows `flutter.bat`. `flutter --version` shows Flutter 3.50.1 and Dart 3.14.0.
+10. Install the Flutter SDK and put it first on the PATH, so that `flutter` resolves to the Linux SDK and not to the Windows `flutter.bat`. `flutter --version` shows Flutter 3.50.4 and Dart 3.14.4.
 
     ```bash
-    git clone https://github.com/flutter/flutter.git ~/flutter && git -C ~/flutter checkout 3.50.1
+    git clone https://github.com/flutter/flutter.git ~/flutter && git -C ~/flutter checkout 3.50.4
     echo 'export PATH="$HOME/flutter/bin:$PATH"' >> ~/.bashrc
     source ~/.bashrc
     flutter --version
@@ -127,7 +127,7 @@ The Renovate GitHub app by Mend opens a pull request for each stable Flutter ver
 
 Renovate does not touch `environment: sdk`, because Dart ships with Flutter. Raise this lower bound by hand when you want new language features.
 
-1. When you want the upgrade, look at the checks of the Renovate pull request. If a check fails only because the new version needs a change in the repository, continue; the commit in step 2 makes that change. Then the developer moves both SDKs to the new tag. Run these commands in the folder of each SDK:
+1. When you want the upgrade, look at the checks of the Renovate pull request. If a check fails only because the new version needs a change in the repository, continue; the commit in step 2 makes that change. Then the developer moves both SDKs to the new tag. On Windows, first close every program that runs Dart from this SDK, such as IntelliJ; otherwise the Dart update fails because its files are in use. Run these commands in the folder of each SDK:
 
    ```bash
    git fetch --tags
@@ -144,7 +144,6 @@ Renovate does not touch `environment: sdk`, because Dart ships with Flutter. Rai
    - In `CONTRIBUTING.md`, the versions of Flutter, the bundled Dart, and the default NDK, where they changed.
    - If the Flutter templates changed, the new versions from the table below. A Flutter upgrade does not change files in `android/`.
    - Whatever the failing checks need, for example the regenerated `lib/l10n/app_localizations*.dart` files (run `flutter pub get`).
-   - If gen-l10n no longer needs it, the removal of the localization workaround named in `analysis_options.yaml` and `lib/main.dart`.
 
 3. The developer pushes the branch and merges the pull request once all required checks pass.
 
