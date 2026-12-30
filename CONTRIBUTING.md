@@ -7,7 +7,7 @@ Herculade is a Flutter app for Android and the web. The developer machine runs W
 - **Windows SDK** in `C:\dev\flutter`: the main toolchain for IntelliJ, the Android emulator, and Chrome.
 - **WSL SDK** in `$HOME/flutter`: the toolchain for the coding agent (Claude Code), which runs in a WSL sandbox that cannot run Windows binaries. This SDK also runs the web part of the [emulator tests](#running-the-emulator-tests). The coding agent uses it for tests, `flutter analyze`, and `dart format`.
 
-An SDK upgrade moves both SDKs to the same tag and changes the Flutter version in `pubspec.yaml`, which [CI](#ci) uses. Both SDKs rewrite `.dart_tool/package_config.json`, so run `flutter pub get` after you switch from one side to the other. [`CLAUDE.md`](CLAUDE.md) holds the rules for the coding agent and explains its sandbox configuration. [`.claude/settings.json`](.claude/settings.json) holds the sandbox permissions, `TAR_OPTIONS`, and the hook that formats edited Dart files.
+Both SDKs sit on the tag of the Flutter version that `pubspec.yaml` pins (see [Upgrading Flutter](#upgrading-flutter)). Both SDKs rewrite `.dart_tool/package_config.json`, so run `flutter pub get` after you switch from one side to the other. [`CLAUDE.md`](CLAUDE.md) holds the rules for the coding agent and explains its sandbox configuration. [`.claude/settings.json`](.claude/settings.json) holds the sandbox permissions, `TAR_OPTIONS`, and the hook that formats edited Dart files.
 
 Run the Windows steps in PowerShell and the WSL steps in bash, in this order.
 
@@ -120,6 +120,43 @@ Run the Windows steps in PowerShell and the WSL steps in bash, in this order.
     ```
 
     Then turn on the sandbox with `/sandbox` in Claude Code. The committed `.claude/settings.json` does not turn it on, because that is a personal setting.
+
+### Upgrading Flutter
+
+The Renovate GitHub app by Mend opens a pull request for each stable Flutter version, patches included, three days after its release, configured in `renovate.json`. The pull request changes the Flutter version in `pubspec.yaml` and `pubspec.lock`. As long as nobody else pushes to its branch, Renovate moves the open pull request up to newer versions, so it can wait until you want the upgrade.
+
+Renovate does not touch `environment: sdk`, because Dart ships with Flutter. Raise this lower bound by hand when you want new language features.
+
+1. When you want the upgrade, look at the checks of the Renovate pull request. If a check fails only because the new version needs a change in the repository, continue; the commit in step 2 makes that change. Then the developer moves both SDKs to the new tag. Run these commands in the folder of each SDK:
+
+   ```bash
+   git fetch --tags
+   git checkout <tag>
+   flutter --version
+   ```
+
+   This comes before the commit in step 2, because `pubspec.yaml` pins the exact version. With the old SDK, the `pre-commit` [hook](#git-hooks) fails for every commit that changes more than Markdown files.
+
+   If the default NDK changed, install the new one on Windows (step 6 of the [Windows setup](#windows)).
+
+2. The coding agent rebases the branch onto `main` if needed and adds one commit. The commit contains:
+
+   - In `CONTRIBUTING.md`, the versions of Flutter, the bundled Dart, and the default NDK, where they changed.
+   - If the Flutter templates changed, the new versions from the table below. A Flutter upgrade does not change files in `android/`.
+   - Whatever the failing checks need, for example the regenerated `lib/l10n/app_localizations*.dart` files (run `flutter pub get`).
+   - If gen-l10n no longer needs it, the removal of the localization workaround named in `analysis_options.yaml` and `lib/main.dart`.
+
+3. The developer pushes the branch and merges the pull request once all required checks pass.
+
+The template versions are in `packages/flutter_tools/lib/src/android/gradle_utils.dart` of the Flutter SDK:
+
+| Tool | File in this repository | Constant in `gradle_utils.dart` |
+| --- | --- | --- |
+| Gradle | `android/gradle/wrapper/gradle-wrapper.properties` | `templateDefaultGradleVersion` |
+| Android Gradle Plugin | `android/settings.gradle.kts` | `templateAndroidGradlePluginVersion` |
+| Kotlin | `android/settings.gradle.kts` | `templateKotlinGradlePluginVersion` |
+
+The default NDK is `ndkVersion` in the same file.
 
 ## Running the app locally
 
@@ -318,7 +355,7 @@ Dependabot opens weekly update pull requests for pub, npm (`rules_test/`), and G
 - If a Dependabot pull request is behind `main`, comment `@dependabot rebase` instead of using "Update branch". Dependabot stops rebasing once someone else pushes to its branch, and "Update branch" with a merge adds a merge commit, which [CI](#ci) rejects.
 - If the check `Actions lockfile` fails on a Dependabot pull request, run `gh actions-lock` (see [CI](#ci)) on its branch, commit, and push. From then on, rebase the branch yourself.
 
-Gradle, the Android Gradle Plugin, and Kotlin change only with a Flutter upgrade, because Flutter supports them only up to a fixed version. Dependabot therefore does not update them.
+Gradle, the Android Gradle Plugin, and Kotlin change only with a [Flutter upgrade](#upgrading-flutter), because Flutter supports them only up to a fixed version. Dependabot therefore does not update them.
 
 ## Definition of done
 
@@ -337,7 +374,7 @@ An issue is done when:
 
 - **State**: `needs-refinement` marks an issue that must be refined before work starts. The refinement replaces `needs-refinement` with `ready-for-agent`, `ready-for-human`, or both; until then, the issue carries neither. `ready-for-agent` and `ready-for-human` say who takes part. `wontfix` marks an issue that will not be done.
 - **Category**: each issue and pull request carries exactly one category label, `enhancement` or `bug`. The category labels feed the release notes (#14).
-- **Dependabot**: Dependabot pull requests are exempt from the category rule and carry the labels Dependabot creates.
+- **Dependabot and Renovate**: their pull requests are exempt from the category rule. Dependabot pull requests carry the labels Dependabot creates.
 
 There are no topic labels, because the commit scope names the area.
 
