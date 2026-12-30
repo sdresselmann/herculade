@@ -8,5 +8,3 @@ analyzer:
     - build/**
     - android/**
     - web/**
-    # shortcut: gen-l10n of Flutter 3.50.1 still emits the deprecated flutter_localizations delegates (see lib/main.dart); drop this line and the workaround there once a Flutter upgrade generates the material_ui ones.
-    - lib/l10n/app_localizations*.dart

@@ -7,7 +7,7 @@ version: 1.0.0+1
 environment:
   sdk: ^3.14.0
   # Pins the SDK of both toolchains; pub rejects any other Flutter version (CONTRIBUTING.md, "Toolchain setup").
-  flutter: 3.50.1
+  flutter: 3.50.4
 
 dependencies:
   flutter:
