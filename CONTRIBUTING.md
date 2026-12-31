@@ -74,6 +74,23 @@ Run the Windows steps in PowerShell and the WSL steps in bash, in this order.
    flutter devices
    ```
 
+### Optional: FVM on Windows
+
+If you work on several Flutter projects, FVM (Flutter Version Management) can manage their SDKs side by side. `.fvmrc` names the same Flutter version as `pubspec.yaml`. The setup above stays in place, because FVM only adds another Windows SDK, for IntelliJ.
+
+1. Turn on Developer Mode in the Windows settings. Without it, Windows allows the link that `fvm use` creates only with administrator rights.
+2. Install FVM and add its folder to the user PATH. Open a new terminal afterwards. For the terminal in IntelliJ, restart IntelliJ, because a new tab keeps the old PATH.
+
+   ```powershell
+   dart pub global activate fvm
+   [Environment]::SetEnvironmentVariable('Path', [Environment]::GetEnvironmentVariable('Path', 'User') + ";$env:LOCALAPPDATA\Pub\Cache\bin", 'User')
+   ```
+
+3. Run `fvm use` in the repository root. It installs the SDK and links it as `.fvm/flutter_sdk`.
+4. Set the Flutter SDK path in IntelliJ to `.fvm/flutter_sdk` in the repository.
+
+Commands that call plain `flutter` or `dart`, such as the `pre-commit` [hook](#git-hooks) and the `android` part of the [emulator tests](#running-the-emulator-tests), keep using the SDK on the PATH.
+
 ### WSL (Ubuntu 22.04)
 
 9. Install JDK 25, `jq`, `bubblewrap`, `socat`, and the packages for the [emulator tests](#running-the-emulator-tests) if they are missing. Firebase CLI 16 refuses Java older than 25. The Claude Code hook that formats edited Dart files reads its input with `jq`. The sandbox of Claude Code needs `bubblewrap` and `socat`; without them, Claude Code runs commands without the sandbox by default. `tool/emulator_tests.sh` needs `unzip` for its downloads and the libraries for headless Chrome.
@@ -123,7 +140,7 @@ Run the Windows steps in PowerShell and the WSL steps in bash, in this order.
 
 ### Upgrading Flutter
 
-The Renovate GitHub app by Mend opens a pull request for each stable Flutter version, patches included, three days after its release, configured in `renovate.json`. The pull request changes the Flutter version in `pubspec.yaml` and `pubspec.lock`. As long as nobody else pushes to its branch, Renovate moves the open pull request up to newer versions, so it can wait until you want the upgrade.
+The Renovate GitHub app by Mend opens a pull request for each stable Flutter version, patches included, three days after its release, configured in `renovate.json`. The pull request changes the Flutter version in `pubspec.yaml`, `pubspec.lock`, and `.fvmrc`. As long as nobody else pushes to its branch, Renovate moves the open pull request up to newer versions, so it can wait until you want the upgrade.
 
 Renovate does not touch `environment: sdk`, because Dart ships with Flutter. Raise this lower bound by hand when you want new language features.
 
@@ -138,6 +155,8 @@ Renovate does not touch `environment: sdk`, because Dart ships with Flutter. Rai
    This comes before the commit in step 2, because `pubspec.yaml` pins the exact version. With the old SDK, the `pre-commit` [hook](#git-hooks) fails for every commit that changes more than Markdown files.
 
    If the default NDK changed, install the new one on Windows (step 6 of the [Windows setup](#windows)).
+
+   If you use [FVM](#optional-fvm-on-windows), also run `fvm use` on the Renovate branch. If IntelliJ then shows an SDK path under `fvm\versions\`, select `.fvm/flutter_sdk` again. `fvm use` does not replace moving both SDKs, because the hook uses the SDK on the PATH.
 
 2. The coding agent rebases the branch onto `main` if needed and adds one commit. The commit contains:
 
@@ -190,7 +209,7 @@ flutter test
 flutter test test/backend_test.dart
 ```
 
-`test/` mirrors `lib/`: the tests of `lib/backend.dart` are in `test/backend_test.dart`. Within `test/`, test levels have no folders or tags of their own, because the level follows from the module. In the planned module design, `domain` gets unit tests, `training_log` gets module tests, and the screens get widget tests (see [Test plan by seam](docs/module-design.md#test-plan-by-seam)).
+`test/` mirrors `lib/`: the tests of `lib/backend.dart` are in `test/backend_test.dart`. The exception is `test/flutter_version_test.dart`, which checks that `.fvmrc` and `pubspec.yaml` name the same Flutter version. Within `test/`, test levels have no folders or tags of their own, because the level follows from the module. In the planned module design, `domain` gets unit tests, `training_log` gets module tests, and the screens get widget tests (see [Test plan by seam](docs/module-design.md#test-plan-by-seam)).
 
 `flutter test --coverage` writes the coverage to `coverage/lcov.info`, which git ignores. There is no minimum coverage.
 

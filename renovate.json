@@ -1,6 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "enabledManagers": ["pub"],
+  "enabledManagers": ["pub", "fvm"],
   "semanticCommits": "enabled",
   "dependencyDashboard": { "enabled": false },
   "minimumReleaseAge": "3 days",
