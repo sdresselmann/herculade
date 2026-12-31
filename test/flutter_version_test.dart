@@ -5,9 +5,17 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('.fvmrc names the Flutter version that pubspec.yaml pins', () {
-    final fvmrc = jsonDecode(File('.fvmrc').readAsStringSync()) as Map;
-    final pubspecLines = File('pubspec.yaml').readAsLinesSync();
-
-    expect(pubspecLines, contains('  flutter: ${fvmrc['flutter']}'));
+    expect(_versionInFvmrc(), _versionInPubspec());
   });
+}
+
+String _versionInFvmrc() {
+  final fvmrc = jsonDecode(File('.fvmrc').readAsStringSync()) as Map;
+  return fvmrc['flutter'] as String;
+}
+
+String _versionInPubspec() {
+  final pubspec = File('pubspec.yaml').readAsStringSync();
+  final versionLine = RegExp(r'^  flutter: (\S+)$', multiLine: true);
+  return versionLine.firstMatch(pubspec)!.group(1)!;
 }
