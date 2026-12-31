@@ -60,3 +60,6 @@ firebase-export-*/
 # Emulator tests (tool/emulator_tests.sh)
 /.chrome-for-testing/
 /rules_test/node_modules/
+
+# Link to the Flutter SDK that FVM creates (fvm use)
+.fvm/
