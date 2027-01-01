@@ -1,0 +1,36 @@
+# An annotation hides all alerts of its check and does not change the score.
+annotations:
+  # Scorecard does not read .github/workflows/actions.lock, which pins the actions (ADR 0004).
+  # This also hides the unpinned `npm install -g firebase-tools` in test.yml. That is accepted,
+  # because the token there has only `contents: read`.
+  # Remove this annotation once the Scorecard release in scorecard-action reads actions.lock
+  # (https://github.com/ossf/scorecard/issues/5533). The two `npm install` alerts then come back
+  # and need their own decision.
+  - checks:
+      - pinned-dependencies
+    reasons:
+      - reason: not-supported
+
+  # The ruleset of `main` is active. The missing points need a second person who approves pull requests.
+  - checks:
+      - branch-protection
+    reasons:
+      - reason: not-applicable
+
+  # The project has one developer, so nobody else can approve.
+  - checks:
+      - code-review
+    reasons:
+      - reason: not-applicable
+
+  # The app has no code yet that is worth testing with random input.
+  - checks:
+      - fuzzing
+    reasons:
+      - reason: not-applicable
+
+  # The project does not fill in the questionnaire on bestpractices.dev.
+  - checks:
+      - cii-best-practices
+    reasons:
+      - reason: not-applicable

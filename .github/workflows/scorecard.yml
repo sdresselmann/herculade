@@ -1,0 +1,38 @@
+name: Scorecard
+
+on:
+  schedule:
+    # Monday morning in UTC; off the full hour, when GitHub delays scheduled runs most.
+    - cron: '23 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # With `publish_results`, the Scorecard API rejects `run` steps, `env`, `defaults`, and most other actions:
+  # https://github.com/ossf/scorecard-action#workflow-restrictions
+  scorecard:
+    name: OpenSSF Scorecard
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      # Uploads the results to code scanning.
+      security-events: write
+      # Proves to the Scorecard API that the results come from this workflow.
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ossf/scorecard-action@v2.6.0
+        with:
+          results_file: results.sarif
+          results_format: sarif
+          publish_results: true
+          fail_on_publish_error: true
+      - uses: github/codeql-action/upload-sarif@v4.39.7
+        # A rejection by the Scorecard API fails the step before, but its results are still valid.
+        if: always()
+        with:
+          sarif_file: results.sarif

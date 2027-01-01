@@ -9,6 +9,7 @@ A tag can move to another commit, but the locked commit stays the same, so a mov
 - Each change to a `uses:` line needs a run of `gh actions-lock` (see [CI](../../CONTRIBUTING.md#ci)).
 - The required check "Actions lockfile" runs `gh actions-lock --verify`. The check also fails if a full version tag moved upstream, so it can turn red on an unrelated pull request.
 - The GitHub policy "Require lockfile" stays off.
+- The lockfile pins the commit of an action, not the container image that the action starts. Images started by tag are therefore an exception to the sentence "a moved tag cannot change the code that runs". `ossf/scorecard-action` starts its image by tag. The Scorecard API supports neither an image by digest nor a fork of the action, because its [step check](https://github.com/ossf/scorecard-infra/blob/0e16c8657af5577c38257f90eabafc49ddeeb9e1/api/app/server/verify_workflow.go) accepts only a fixed list. The tag is accepted to keep the Scorecard badge.
 
 ## Considered options
 

@@ -267,7 +267,7 @@ The option `--no-verify` of `git commit` skips the hooks.
 
 ## CI
 
-GitHub Actions checks every pull request. `main` accepts a pull request only if all checks pass and the branch is up to date with `main`.
+GitHub Actions checks every pull request. `main` accepts a pull request only if all required checks pass and the branch is up to date with `main`.
 
 | Workflow | Job | What it checks |
 | --- | --- | --- |
@@ -287,7 +287,13 @@ Analyze and Test also run on each push to `main`, always with all jobs. Pull req
 
 If a pull request into `main` changes only Markdown files, Analyze and Test run only their detect job and skip the others. The skip is an `if` on each job and not a `paths` filter on the workflow. A required check of a skipped workflow stays "Pending" and blocks the merge, but a skipped job counts as "Success".
 
-The ruleset of `main` matches the required checks by job name. If you rename or add a job, change the ruleset too. The detect jobs must stay required: if one fails, GitHub skips the jobs that need it and counts them as "Success".
+The ruleset of `main` matches the required checks by job name. If you rename a job in the table or add one, change the ruleset too. The detect jobs must stay required: if one fails, GitHub skips the jobs that need it and counts them as "Success".
+
+The Scorecard workflow rates how well the repository follows supply-chain practices. It runs every Monday and when you start it by hand in the Actions tab (`workflow_dispatch`). It does not run on pull requests, so it is not a required check.
+
+Scorecard publishes its results to the Scorecard API and to code scanning in the Security tab. `.github/scorecard.yml` holds the annotations, which hide the alerts of a check, with their reasons.
+
+CodeQL is a repository setting (default setup), not a workflow file. It scans only the GitHub Actions workflows and does not support Dart. It adds a check to pull requests that is not required. CodeQL is on because the workflows get deploy rights with #13 and the signing key with #14, so an insecure workflow could expose both. The [SAST check](https://github.com/ossf/scorecard/blob/main/docs/checks.md#sast) of Scorecard looks for a static analysis tool such as CodeQL.
 
 CI reads the Flutter version from `pubspec.yaml`. The versions of Java, Node, and the Firebase CLI are in `.github/workflows/test.yml`; keep them in line with the [toolchain setup](#toolchain-setup).
 
